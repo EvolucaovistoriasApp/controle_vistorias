@@ -4,8 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faSearch, faTrash, faEdit, faBolt, faUserTie, faUsers, faCamera, faExpand, faTimes, faSync, faFilePdf, faMapMarkerAlt, faCalendarAlt, faHome, faRuler, faBox, faBuilding, faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
-import html2canvas from 'html2canvas';
+import autoTable from 'jspdf-autotable';
 import DashboardLayout from '../components/DashboardLayout';
 import PreencherComPrint from '../components/PreencherComPrint';
 import { vistoriasService, imobiliariasService, vistoriadoresService, tiposService, tiposConsumoService, creditosService, migrationService, imagensVistoriaService } from '../lib/supabase';
@@ -1532,7 +1531,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
     }
   };
 
-  // 📄 Função para gerar relatório em IMAGEM (formato A4 multipágina)
+  // 📄 Gera relatório em PDF A4 (multipágina automática via autoTable)
   const handleGerarRelatorio = async (isVistoriadorView = false) => {
     if (vistoriasFiltradas.length === 0) {
       alert('Não há vistorias para gerar o relatório!');
@@ -1554,7 +1553,6 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         }).format(value || 0);
       };
 
-      // Pré-calcular remunerações usando o valor unitário salvo em cada vistoria
       const remuneracoesPorVistoria = {};
       if (isVistoriadorView) {
         for (const vistoria of vistoriasFiltradas) {
@@ -1562,77 +1560,29 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         }
       }
 
-      const calcularTotalGeral = () => {
-        return vistoriasFiltradas.reduce((total, vistoria) => {
-          if (isVistoriadorView) {
-            return total + (remuneracoesPorVistoria[vistoria.id] || 0);
-          }
-          return total + (parseFloat(vistoria.valor_monetario) || 0);
-        }, 0);
-      };
-
-      // A4 a 96 DPI — cada imagem tem exatamente esta dimensão (fonte mantida)
-      const A4_WIDTH_PX = 794;
-      const A4_HEIGHT_PX = 1123;
-      const MARGIN_PX = 40;
-      // Reserva realista: cabeçalho (~180) + thead (~32) + rodapé com total (~70)
-      const RESERVA_CABECALHO_E_RODAPE = 290;
-      const ALTURA_UTIL = A4_HEIGHT_PX - (MARGIN_PX * 2) - RESERVA_CABECALHO_E_RODAPE;
-      const ALTURA_LINHA_ESTIMADA = 32;
-      // Estimativa conservadora — nunca menos que 1 linha por página
-      const linhasPorPagina = Math.max(1, Math.floor(ALTURA_UTIL / ALTURA_LINHA_ESTIMADA));
+      const totalGeral = vistoriasFiltradas.reduce((total, vistoria) => {
+        if (isVistoriadorView) {
+          return total + (remuneracoesPorVistoria[vistoria.id] || 0);
+        }
+        return total + (parseFloat(vistoria.valor_monetario) || 0);
+      }, 0);
 
       const tableColumns = isVistoriadorView
         ? ['Código', 'Imobiliária', 'Data', 'Tipo', 'Área', 'Status', 'Consumo', 'Endereço', 'Remuneração']
         : ['Código', 'Imobiliária', 'Vistoriador', 'Data', 'Tipo', 'Área', 'Status', 'Consumo', 'Endereço', 'Valor'];
 
-      // Larguras %: Código/Área/Consumo compactas; Endereço ganhando espaço (soma = 100)
-      const colWidths = isVistoriadorView
-        ? {
-            'Código': '6%',
-            'Imobiliária': '14%',
-            'Data': '9%',
-            'Tipo': '10%',
-            'Área': '7%',
-            'Status': '10%',
-            'Consumo': '7%',
-            'Endereço': '25%',
-            'Remuneração': '12%'
-          }
-        : {
-            'Código': '5%',
-            'Imobiliária': '12%',
-            'Vistoriador': '9%',
-            'Data': '8%',
-            'Tipo': '9%',
-            'Área': '6%',
-            'Status': '9%',
-            'Consumo': '6%',
-            'Endereço': '24%',
-            'Valor': '12%'
-          };
+      // Pesos relativos das colunas (convertidos para mm no espaço útil)
+      const colPesos = isVistoriadorView
+        ? [10, 18, 10, 12, 8, 12, 8, 30, 12]
+        : [8, 14, 12, 9, 11, 7, 11, 7, 28, 11];
 
-      const colunasCompactas = new Set(['Código', 'Área', 'Consumo']);
-      const colunasNumericas = new Set(['Código', 'Área', 'Consumo']);
-      const colunasValor = new Set(['Remuneração', 'Valor']);
-
-      // Paginar pelo conteúdo: N páginas = quantas forem necessárias
-      const totalPaginas = Math.ceil(vistoriasFiltradas.length / linhasPorPagina);
-      const agora = new Date();
-      const dataHoraRelatorio = agora.toLocaleString('pt-BR');
-      const timestamp = agora.toISOString().slice(0, 19).replace(/:/g, '-');
-      const tipoRelatorio = isVistoriadorView ? 'remuneracao' : 'vistorias';
-
-      const montarCelulas = (vistoria) => {
-        // Mais espaço na coluna Endereço → permite texto mais longo antes do "…"
-        const endereco = vistoria.endereco && vistoria.endereco.length > 55
-          ? vistoria.endereco.substring(0, 55) + '...'
-          : vistoria.endereco || 'N/A';
+      const body = vistoriasFiltradas.map((vistoria) => {
+        const endereco = vistoria.endereco || 'N/A';
         const nomeVist = vistoria.vistoriadores?.nome || 'N/A';
         const partesNome = nomeVist.split(' ');
 
         return [
-          vistoria.codigo,
+          String(vistoria.codigo ?? ''),
           vistoria.imobiliarias?.nome || 'N/A',
           ...(isVistoriadorView ? [] : [`${partesNome[0]} ${partesNome[1] || ''}`.trim()]),
           formatDate(vistoria.data_vistoria),
@@ -1645,254 +1595,190 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
             ? formatCurrency(remuneracoesPorVistoria[vistoria.id] || 0)
             : formatCurrency(vistoria.valor_monetario)
         ];
-      };
-
-      const relatorioContainer = document.createElement('div');
-      relatorioContainer.id = 'relatorio-temporario';
-      relatorioContainer.style.cssText = `
-        position: absolute;
-        left: -9999px;
-        top: 0;
-        width: ${A4_WIDTH_PX}px;
-        background: white;
-        font-family: Arial, sans-serif;
-        color: #333;
-      `;
-
-      for (let pagina = 0; pagina < totalPaginas; pagina++) {
-        const inicio = pagina * linhasPorPagina;
-        const fim = Math.min(inicio + linhasPorPagina, vistoriasFiltradas.length);
-        const vistoriasPagina = vistoriasFiltradas.slice(inicio, fim);
-        const isUltimaPagina = pagina === totalPaginas - 1;
-
-        const paginaDiv = document.createElement('div');
-        // Folha A4 fixa; conteúdo empilha do topo — sem esticar a tabela
-        paginaDiv.style.cssText = `
-          width: ${A4_WIDTH_PX}px;
-          height: ${A4_HEIGHT_PX}px;
-          padding: ${MARGIN_PX}px;
-          box-sizing: border-box;
-          background: white;
-          overflow: hidden;
-        `;
-
-        const cabecalho = document.createElement('div');
-        cabecalho.style.cssText = `
-          text-align: center;
-          margin-bottom: 16px;
-          border-bottom: 2px solid #0d6efd;
-          padding-bottom: 12px;
-        `;
-        cabecalho.innerHTML = `
-          <h1 style="color: #0d6efd; font-size: 22px; margin: 0 0 8px 0;">Controle de Vistorias</h1>
-          <h2 style="color: #333; font-size: 16px; margin: 0 0 12px 0;">
-            ${isVistoriadorView ? 'Relatório de Remuneração - Vistoriador' : 'Relatório de Vistorias - Administração'}
-          </h2>
-          <div style="display: flex; justify-content: space-between; font-size: 11px; color: #666;">
-            <div style="text-align: left;">
-              <div><strong>Usuário:</strong> ${usuarioLogado?.nome || 'N/A'}</div>
-              <div><strong>Data/Hora:</strong> ${dataHoraRelatorio}</div>
-              <div><strong>Total de registros:</strong> ${vistoriasFiltradas.length}</div>
-              <div><strong>Página:</strong> ${pagina + 1} de ${totalPaginas}</div>
-            </div>
-            <div style="text-align: right;">
-              ${(filtroTexto || dataInicio || dataFim || vistoriadorFiltro) ? `
-                <div style="font-weight: bold; margin-bottom: 5px;">Filtros Aplicados:</div>
-                ${filtroTexto ? `<div>Busca: ${filtroTexto}</div>` : ''}
-                ${dataInicio ? `<div>Data Início: ${formatDate(dataInicio)}</div>` : ''}
-                ${dataFim ? `<div>Data Fim: ${formatDate(dataFim)}</div>` : ''}
-                ${vistoriadorFiltro ? `<div>Vistoriador: ${vistoriadorFiltro}</div>` : ''}
-              ` : ''}
-            </div>
-          </div>
-        `;
-        paginaDiv.appendChild(cabecalho);
-
-        // Tabela só com a altura do conteúdo (não preenche a folha)
-        const tabela = document.createElement('table');
-        tabela.style.cssText = `
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 10px;
-          table-layout: fixed;
-        `;
-
-        const thead = document.createElement('thead');
-        const headerRow = document.createElement('tr');
-        headerRow.style.cssText = 'background-color: #0d6efd; color: white;';
-        tableColumns.forEach(col => {
-          const th = document.createElement('th');
-          th.textContent = col;
-          th.style.cssText = `
-            width: ${colWidths[col]};
-            padding: ${colunasCompactas.has(col) ? '8px 2px' : '8px 4px'};
-            text-align: left;
-            border: 1px solid #ddd;
-            font-weight: bold;
-            ${colunasCompactas.has(col) ? 'white-space: nowrap;' : ''}
-            ${col === 'Endereço' ? 'word-break: break-word;' : ''}
-          `;
-          if (colunasNumericas.has(col)) th.style.textAlign = 'center';
-          if (colunasValor.has(col)) th.style.textAlign = 'right';
-          headerRow.appendChild(th);
-        });
-        thead.appendChild(headerRow);
-        tabela.appendChild(thead);
-
-        const tbody = document.createElement('tbody');
-        vistoriasPagina.forEach((vistoria, index) => {
-          const tr = document.createElement('tr');
-          tr.style.cssText = index % 2 === 0 ? 'background-color: #f8f9fa;' : 'background-color: white;';
-
-          montarCelulas(vistoria).forEach((cell, cellIndex) => {
-            const colunaAtual = tableColumns[cellIndex];
-            const td = document.createElement('td');
-            td.textContent = cell;
-            td.style.cssText = `
-              width: ${colWidths[colunaAtual]};
-              padding: ${colunasCompactas.has(colunaAtual) ? '6px 2px' : '6px 4px'};
-              border: 1px solid #ddd;
-              font-size: 9px;
-              ${colunasCompactas.has(colunaAtual) ? 'white-space: nowrap;' : ''}
-              ${colunaAtual === 'Endereço' ? 'word-break: break-word; line-height: 1.35;' : ''}
-            `;
-            if (colunasNumericas.has(colunaAtual)) {
-              td.style.textAlign = 'center';
-            } else if (colunasValor.has(colunaAtual)) {
-              td.style.textAlign = 'right';
-              td.style.whiteSpace = 'nowrap';
-            }
-            tr.appendChild(td);
-          });
-          tbody.appendChild(tr);
-        });
-        tabela.appendChild(tbody);
-        paginaDiv.appendChild(tabela);
-
-        if (isUltimaPagina) {
-          // Resumo fechado logo abaixo da tabela — visual de documento formal
-          const resumo = document.createElement('div');
-          resumo.style.cssText = `
-            margin-top: 18px;
-            padding: 14px 16px;
-            border: 1px solid #cfe2ff;
-            border-left: 4px solid #0d6efd;
-            background: #f8fbff;
-            border-radius: 4px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 16px;
-          `;
-          resumo.innerHTML = `
-            <div style="font-size: 10px; color: #555; line-height: 1.45;">
-              <div style="font-weight: 600; color: #333; margin-bottom: 2px;">Encerramento do relatório</div>
-              <div>${vistoriasFiltradas.length} registro(s) · ${totalPaginas} página(s)</div>
-              <div style="color: #888; margin-top: 4px;">Gerado em ${dataHoraRelatorio}</div>
-            </div>
-            <div style="text-align: right; white-space: nowrap;">
-              <div style="font-size: 10px; color: #666; margin-bottom: 4px;">
-                ${isVistoriadorView ? 'Total de Remuneração' : 'Total Geral'}
-              </div>
-              <div style="font-size: 18px; color: #0d6efd; font-weight: 700; letter-spacing: -0.02em;">
-                ${formatCurrency(calcularTotalGeral())}
-              </div>
-            </div>
-          `;
-          paginaDiv.appendChild(resumo);
-
-          const credito = document.createElement('div');
-          credito.style.cssText = `
-            margin-top: 14px;
-            font-size: 9px;
-            color: #999;
-            text-align: left;
-          `;
-          credito.innerHTML = `
-            Sistema de Controle de Vistorias · © ${new Date().getFullYear()}
-          `;
-          paginaDiv.appendChild(credito);
-        } else {
-          const continua = document.createElement('div');
-          continua.style.cssText = `
-            margin-top: 12px;
-            padding-top: 10px;
-            border-top: 1px dashed #ccc;
-            font-size: 9px;
-            color: #888;
-            text-align: right;
-          `;
-          continua.textContent = `Continua na página ${pagina + 2} de ${totalPaginas} →`;
-          paginaDiv.appendChild(continua);
-        }
-
-        relatorioContainer.appendChild(paginaDiv);
-      }
-
-      document.body.appendChild(relatorioContainer);
-      await new Promise(resolve => setTimeout(resolve, 150));
-
-      // Capturar cada página A4 como PNG independente
-      const imagens = [];
-      for (let i = 0; i < totalPaginas; i++) {
-        const paginaDiv = relatorioContainer.children[i];
-        const canvas = await html2canvas(paginaDiv, {
-          backgroundColor: '#ffffff',
-          scale: 2,
-          useCORS: true,
-          allowTaint: true,
-          logging: false,
-          width: A4_WIDTH_PX,
-          height: A4_HEIGHT_PX,
-          windowWidth: A4_WIDTH_PX,
-          windowHeight: A4_HEIGHT_PX
-        });
-        imagens.push(canvas);
-      }
-
-      document.body.removeChild(relatorioContainer);
-
-      // Helper: download sequencial (navegador bloqueia cliques simultâneos)
-      const baixarCanvas = (canvas, nomeArquivo) => new Promise((resolve) => {
-        canvas.toBlob((blob) => {
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          link.download = nomeArquivo;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => {
-            URL.revokeObjectURL(url);
-            resolve();
-          }, 400);
-        }, 'image/png', 0.95);
       });
 
-      for (let i = 0; i < imagens.length; i++) {
-        const sufixo = totalPaginas === 1
-          ? ''
-          : `-pagina${i + 1}`;
-        const nomeArquivo = `relatorio-${tipoRelatorio}-${timestamp}${sufixo}.png`;
-        await baixarCanvas(imagens[i], nomeArquivo);
+      const agora = new Date();
+      const dataHoraRelatorio = agora.toLocaleString('pt-BR');
+      const timestamp = agora.toISOString().slice(0, 19).replace(/:/g, '-');
+      const tipoRelatorio = isVistoriadorView ? 'remuneracao' : 'vistorias';
+      const tituloRelatorio = isVistoriadorView
+        ? 'Relatório de Remuneração - Vistoriador'
+        : 'Relatório de Vistorias - Administração';
+
+      const filtrosLinhas = [];
+      if (filtroTexto) filtrosLinhas.push(`Busca: ${filtroTexto}`);
+      if (dataInicio) filtrosLinhas.push(`Data Início: ${formatDate(dataInicio)}`);
+      if (dataFim) filtrosLinhas.push(`Data Fim: ${formatDate(dataFim)}`);
+      if (vistoriadorFiltro) filtrosLinhas.push(`Vistoriador: ${vistoriadorFiltro}`);
+
+      // Paisagem: cabem todas as colunas sem cortar endereço
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 10;
+      const metaEsquerda = [
+        `Usuário: ${usuarioLogado?.nome || 'N/A'}`,
+        `Data/Hora: ${dataHoraRelatorio}`,
+        `Total de registros: ${vistoriasFiltradas.length}`
+      ];
+      const linhasMeta = Math.max(metaEsquerda.length, filtrosLinhas.length > 0 ? filtrosLinhas.length + 1 : 0);
+      const headerHeight = 24 + linhasMeta * 3.5 + 4;
+      const larguraUtil = pageWidth - marginX * 2;
+      const somaPesos = colPesos.reduce((acc, peso) => acc + peso, 0);
+      const colWidths = colPesos.map((peso) => (peso / somaPesos) * larguraUtil);
+
+      const desenharCabecalho = () => {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(16);
+        doc.setTextColor(13, 110, 253);
+        doc.text('Controle de Vistorias', pageWidth / 2, 12, { align: 'center' });
+
+        doc.setFontSize(11);
+        doc.setTextColor(51, 51, 51);
+        doc.text(tituloRelatorio, pageWidth / 2, 19, { align: 'center' });
+
+        doc.setDrawColor(13, 110, 253);
+        doc.setLineWidth(0.5);
+        doc.line(marginX, 22, pageWidth - marginX, 22);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(102, 102, 102);
+
+        metaEsquerda.forEach((linha, i) => {
+          doc.text(linha, marginX, 26 + i * 3.5);
+        });
+
+        if (filtrosLinhas.length > 0) {
+          doc.setFont('helvetica', 'bold');
+          doc.text('Filtros Aplicados:', pageWidth - marginX, 26, { align: 'right' });
+          doc.setFont('helvetica', 'normal');
+          filtrosLinhas.forEach((linha, i) => {
+            doc.text(linha, pageWidth - marginX, 29.5 + i * 3.5, { align: 'right' });
+          });
+        }
+      };
+
+      autoTable(doc, {
+        head: [tableColumns],
+        body,
+        startY: headerHeight,
+        margin: { top: headerHeight, left: marginX, right: marginX, bottom: 16 },
+        tableWidth: 'auto',
+        styles: {
+          font: 'helvetica',
+          fontSize: 7.5,
+          cellPadding: 1.4,
+          overflow: 'linebreak',
+          valign: 'middle',
+          textColor: [51, 51, 51],
+          lineColor: [221, 221, 221],
+          lineWidth: 0.1
+        },
+        headStyles: {
+          fillColor: [13, 110, 253],
+          textColor: [255, 255, 255],
+          fontStyle: 'bold',
+          fontSize: 8,
+          halign: 'left'
+        },
+        alternateRowStyles: {
+          fillColor: [248, 249, 250]
+        },
+        columnStyles: Object.fromEntries(
+          tableColumns.map((col, index) => {
+            const style = { cellWidth: colWidths[index] };
+            if (['Código', 'Área', 'Consumo'].includes(col)) {
+              style.halign = 'center';
+            }
+            if (['Remuneração', 'Valor'].includes(col)) {
+              style.halign = 'right';
+            }
+            return [index, style];
+          })
+        ),
+        didDrawPage: () => {
+          desenharCabecalho();
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7);
+          doc.setTextColor(153, 153, 153);
+          doc.text(
+            `Sistema de Controle de Vistorias · © ${agora.getFullYear()}`,
+            marginX,
+            pageHeight - 8
+          );
+        }
+      });
+
+      // Bloco de encerramento na última página
+      const finalY = doc.lastAutoTable?.finalY || headerHeight + 10;
+      let resumoY = finalY + 8;
+
+      if (resumoY > pageHeight - 28) {
+        doc.addPage();
+        desenharCabecalho();
+        resumoY = headerHeight + 4;
       }
+
+      doc.setDrawColor(13, 110, 253);
+      doc.setFillColor(248, 251, 255);
+      doc.setLineWidth(0.4);
+      doc.roundedRect(marginX, resumoY, pageWidth - marginX * 2, 16, 1, 1, 'FD');
+
+      doc.setFillColor(13, 110, 253);
+      doc.rect(marginX, resumoY, 1.5, 16, 'F');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.setTextColor(51, 51, 51);
+      doc.text('Encerramento do relatório', marginX + 5, resumoY + 5.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8);
+      doc.setTextColor(85, 85, 85);
+      doc.text(
+        `${vistoriasFiltradas.length} registro(s) · Gerado em ${dataHoraRelatorio}`,
+        marginX + 5,
+        resumoY + 11
+      );
+
+      doc.setFontSize(8);
+      doc.setTextColor(102, 102, 102);
+      doc.text(
+        isVistoriadorView ? 'Total de Remuneração' : 'Total Geral',
+        pageWidth - marginX - 5,
+        resumoY + 5.5,
+        { align: 'right' }
+      );
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(13, 110, 253);
+      doc.text(formatCurrency(totalGeral), pageWidth - marginX - 5, resumoY + 12, { align: 'right' });
+
+      // Numeração "Página X de Y" em todas as páginas (direita, sem sobrepor o rodapé)
+      const totalPaginas = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= totalPaginas; i++) {
+        doc.setPage(i);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        doc.setTextColor(102, 102, 102);
+        doc.text(`Página ${i} de ${totalPaginas}`, pageWidth - marginX, pageHeight - 8, { align: 'right' });
+      }
+
+      doc.save(`relatorio-${tipoRelatorio}-${timestamp}.pdf`);
 
       setSuccessMessage(
         totalPaginas === 1
-          ? `Relatório gerado: 1 imagem A4`
-          : `Relatório gerado: ${totalPaginas} imagens A4 (páginas 1–${totalPaginas})`
+          ? 'Relatório PDF gerado com sucesso (1 página A4)'
+          : `Relatório PDF gerado com sucesso (${totalPaginas} páginas A4)`
       );
       setTimeout(() => setSuccessMessage(''), 6000);
-
     } catch (error) {
-      console.error('Erro ao gerar relatório em imagem:', error);
-      setErrorMessage('Erro ao gerar relatório em imagem. Tente novamente.');
+      console.error('Erro ao gerar relatório PDF:', error);
+      setErrorMessage('Erro ao gerar relatório PDF. Tente novamente.');
       setTimeout(() => setErrorMessage(''), 5000);
-
-      const elemento = document.getElementById('relatorio-temporario');
-      if (elemento) {
-        document.body.removeChild(elemento);
-      }
     } finally {
       setGerandoRelatorio(false);
     }
@@ -2070,8 +1956,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                               <Spinner animation="border" size="sm" />
                             ) : (
                               <>
-                                <FontAwesomeIcon icon={faFilePdf} className={isMobile ? 'me-2' : ''} />
-                                {isMobile && 'Relatório PDF'}
+                                <FontAwesomeIcon icon={faFilePdf} className="me-1" />
+                                {isMobile ? 'Relatório PDF' : 'Relatório'}
                               </>
                             )}
                           </Button>
