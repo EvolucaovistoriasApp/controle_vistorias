@@ -608,7 +608,12 @@ export async function preprocessarImagemParaOcr(imagem) {
  * @param {(progress: number) => void} onProgress - 0 a 100
  */
 export async function extrairDadosDoPrint(imagem, onProgress) {
+  // Idioma servido localmente em /por.traineddata (pasta public) — reduz dependência do CDN
+  const publicBase = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+  const langPath = `${typeof window !== 'undefined' ? window.location.origin : ''}${publicBase}`;
+
   const worker = await createWorker('por', 1, {
+    langPath,
     logger: (m) => {
       if (m.status === 'recognizing text' && typeof m.progress === 'number' && onProgress) {
         onProgress(Math.round(m.progress * 100));
