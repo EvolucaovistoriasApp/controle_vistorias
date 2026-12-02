@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Container, Row, Col, Card, Button, Table, Badge, Form, InputGroup, Modal, Alert, Spinner, Nav, Tab } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faSearch, faTrash, faEdit, faBolt, faUserTie, faUsers, faCamera, faExpand, faTimes, faSync, faFilePdf, faMapMarkerAlt, faCalendarAlt, faHome, faRuler, faBox, faBuilding, faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
@@ -7,6 +7,7 @@ import jsPDF from 'jspdf';
 import 'jspdf-autotable';
 import html2canvas from 'html2canvas';
 import DashboardLayout from '../components/DashboardLayout';
+import PreencherComPrint from '../components/PreencherComPrint';
 import { vistoriasService, imobiliariasService, vistoriadoresService, tiposService, tiposConsumoService, creditosService, migrationService, imagensVistoriaService } from '../lib/supabase';
 
 // Hook para detectar se está em mobile
@@ -566,6 +567,11 @@ const VistoriaCardMobile = ({
                   <FontAwesomeIcon icon={faBolt} size="xs" />
                 </Badge>
               )}
+              {vistoria.is_filmagem && (
+                <Badge bg="info" className="d-flex align-items-center">
+                  <FontAwesomeIcon icon={faCamera} size="xs" />
+                </Badge>
+              )}
             </div>
             <div className="text-muted small">
               <FontAwesomeIcon icon={faCalendarAlt} className="me-1" />
@@ -744,6 +750,11 @@ const TabelaVistorias = ({
                     <FontAwesomeIcon icon={faBolt} />
                   </Badge>
                 )}
+                {vistoria.is_filmagem && (
+                  <Badge bg="info" size="sm" className="ms-1">
+                    <FontAwesomeIcon icon={faCamera} />
+                  </Badge>
+                )}
               </td>
               <td className="text-nowrap" style={{ fontSize: '0.9em' }}>
                 {vistoria.imobiliarias?.nome || 'N/A'}
@@ -861,7 +872,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
     tipoMobiliaId: '',
     taxaDeslocamento: '',
     desconto: '',
-    isExpress: false
+    isExpress: false,
+    isFilmagem: false
   });
   const [vistoriaErrors, setVistoriaErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
@@ -874,6 +886,9 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
   const [showConfirmExcluir, setShowConfirmExcluir] = useState(false);
   const [vistoriaParaExcluir, setVistoriaParaExcluir] = useState(null);
   const [excluindoVistoria, setExcluindoVistoria] = useState(false);
+  // 1ª vez com área < 50 → força 50; da 2ª edição em diante, aceita
+  const AREA_MINIMA_PADRAO = 50;
+  const areaMinimaJaCorrigidaRef = useRef(false);
   
   // Estado para imagens da trena a laser
   const [imagensTrena, setImagensTrena] = useState([]);
@@ -989,6 +1004,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
   const handleShowNovaVistoriaModal = async () => {
     try {
       setLoadingModal(true);
+      areaMinimaJaCorrigidaRef.current = false;
       
       setVistoriaData({
         codigo: '', // Campo iniciando vazio
@@ -1002,7 +1018,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         tipoMobiliaId: '',
         taxaDeslocamento: '',
         desconto: '',
-        isExpress: false
+        isExpress: false,
+        isFilmagem: false
       });
       setShowNovaVistoriaModal(true);
     } catch (error) {
@@ -1014,6 +1031,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
 
   const handleCloseNovaVistoriaModal = () => {
     setShowNovaVistoriaModal(false);
+    areaMinimaJaCorrigidaRef.current = false;
     setVistoriaData({
       codigo: '',
       imobiliariaId: '',
@@ -1026,7 +1044,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
       tipoMobiliaId: '',
       taxaDeslocamento: '',
       desconto: '',
-      isExpress: false
+      isExpress: false,
+      isFilmagem: false
     });
     setVistoriaErrors({});
     setSuccessMessage('');
@@ -1036,6 +1055,37 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
     setVistoriaEditando(null);
     setIsVistoriadorEditing(false);
     setImagensTrena([]);
+  };
+
+  /**
+   * Regra da área mínima:
+   * - 1ª ocorrência de valor < 50 (manual ou print) → corrige para 50
+   * - Tentativas seguintes → aceita o valor informado
+   */
+  const aplicarRegraAreaMinima = (valorArea) => {
+    if (valorArea === '' || valorArea === null || valorArea === undefined) {
+      return valorArea;
+    }
+
+    const num = parseFloat(String(valorArea).replace(',', '.'));
+    if (Number.isNaN(num)) return valorArea;
+
+    if (num < AREA_MINIMA_PADRAO && !areaMinimaJaCorrigidaRef.current) {
+      areaMinimaJaCorrigidaRef.current = true;
+      return String(AREA_MINIMA_PADRAO);
+    }
+
+    return String(num);
+  };
+
+  const handleAreaBlur = (e) => {
+    const { value } = e.target;
+    if (value === '') return;
+
+    const areaAjustada = aplicarRegraAreaMinima(value);
+    if (String(areaAjustada) !== String(value)) {
+      setVistoriaData((prev) => ({ ...prev, area: areaAjustada }));
+    }
   };
 
   // Função para obter valor unitário mais recente
@@ -1085,6 +1135,44 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         setCreditosDisponiveis(creditos);
       } catch (error) {
         console.error('Erro ao carregar dados da imobiliária:', error);
+        setValorUnitarioAtual(0);
+        setCreditosDisponiveis(0);
+      }
+    }
+  };
+
+  // Aplica campos lidos do print (OCR local) no formulário da vistoria
+  const handleAplicarDadosDoPrint = async (mapeado) => {
+    if (!mapeado?.formPatch) return;
+
+    const formPatch = { ...mapeado.formPatch };
+
+    // Vistoriador em edição não altera imobiliária/vistoriador/filmagem
+    if (isVistoriadorEditing) {
+      delete formPatch.imobiliariaId;
+      delete formPatch.vistoriadorId;
+      delete formPatch.isFilmagem;
+    }
+
+    // Área via print também passa pela regra do mínimo (1ª vez)
+    if (formPatch.area !== undefined && formPatch.area !== '') {
+      formPatch.area = aplicarRegraAreaMinima(formPatch.area);
+    }
+
+    setVistoriaData((prev) => ({ ...prev, ...formPatch }));
+    setVistoriaErrors({});
+    setErrorMessage('');
+
+    if (formPatch.imobiliariaId) {
+      try {
+        const [valorUnitario, creditos] = await Promise.all([
+          obterValorUnitarioMaisRecente(formPatch.imobiliariaId),
+          obterCreditosDisponiveis(formPatch.imobiliariaId)
+        ]);
+        setValorUnitarioAtual(valorUnitario);
+        setCreditosDisponiveis(creditos);
+      } catch (error) {
+        console.error('Erro ao carregar dados da imobiliária após OCR:', error);
         setValorUnitarioAtual(0);
         setCreditosDisponiveis(0);
       }
@@ -1150,6 +1238,9 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         is_express: isVistoriadorEditing && vistoriaEditando ? 
           vistoriaEditando.is_express : 
           vistoriaData.isExpress,
+        is_filmagem: isVistoriadorEditing && vistoriaEditando ? 
+          vistoriaEditando.is_filmagem : 
+          vistoriaData.isFilmagem,
         consumo_calculado: consumoCalculado,
         valor_monetario: valorMonetario,
         status: 'pendente'
@@ -1265,7 +1356,10 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
 
     // Adicionar percentual por tipo de mobília
     if (vistoriaData.tipoMobiliaId) {
-      const tipoMobilia = tiposMobilia.find(t => t.id === vistoriaData.tipoMobiliaId);
+      const tipoMobilia = tiposMobilia.find(t => t.id === vistoriaData.tipoMobiliaId)
+        || (vistoriaEditando?.tipo_mobilia_id === vistoriaData.tipoMobiliaId
+          ? vistoriaEditando.tipos_mobilia
+          : null);
       if (tipoMobilia) {
         const tipoConsumo = tiposConsumo.find(tc => 
           tc.nome.toLowerCase() === tipoMobilia.nome.toLowerCase()
@@ -1284,6 +1378,20 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
     if (isExpressValue) {
       const tipoConsumo = tiposConsumo.find(tc => 
         tc.nome.toLowerCase() === 'express'
+      );
+      if (tipoConsumo) {
+        consumoTotal += (area * tipoConsumo.porcentagem / 100);
+      }
+    }
+
+    // Adicionar percentual se for Filmagem
+    const isFilmagemValue = isVistoriadorEditing && vistoriaEditando ? 
+      vistoriaEditando.is_filmagem : 
+      vistoriaData.isFilmagem;
+    
+    if (isFilmagemValue) {
+      const tipoConsumo = tiposConsumo.find(tc => 
+        tc.nome.toLowerCase() === 'filmagem'
       );
       if (tipoConsumo) {
         consumoTotal += (area * tipoConsumo.porcentagem / 100);
@@ -1794,6 +1902,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
   const handleEditarVistoria = async (vistoria, isFromVistoriador = false) => {
     try {
       setLoadingModal(true);
+      areaMinimaJaCorrigidaRef.current = false;
       setVistoriaEditando(vistoria);
       setIsVistoriadorEditing(isFromVistoriador); // 🆕 Define se é do vistoriador
 
@@ -1814,7 +1923,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         tipoMobiliaId: vistoria.tipo_mobilia_id,
         taxaDeslocamento: vistoria.taxa_deslocamento ? vistoria.taxa_deslocamento.toString() : '',
         desconto: vistoria.desconto ? vistoria.desconto.toString() : '',
-        isExpress: vistoria.is_express
+        isExpress: vistoria.is_express,
+        isFilmagem: vistoria.is_filmagem
       });
 
       // Carregar imagens existentes da vistoria
@@ -2277,6 +2387,19 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
             {errorMessage && (
               <Alert variant="danger">{errorMessage}</Alert>
             )}
+
+            <PreencherComPrint
+              enabled={showNovaVistoriaModal}
+              pasteActive={showNovaVistoriaModal}
+              catalogs={{
+                imobiliarias,
+                vistoriadores,
+                tiposImovel,
+                tiposVistoria,
+                tiposMobilia
+              }}
+              onAplicar={handleAplicarDadosDoPrint}
+            />
             
             <Form>
               <Row>
@@ -2420,6 +2543,13 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                           {tipo.nome}
                         </option>
                       ))}
+                      {/* Mantém tipo inativo já vinculado à vistoria em edição */}
+                      {vistoriaEditando?.tipos_mobilia &&
+                        !tiposMobilia.some(t => t.id === vistoriaEditando.tipo_mobilia_id) && (
+                        <option value={vistoriaEditando.tipo_mobilia_id}>
+                          {vistoriaEditando.tipos_mobilia.nome} (inativo)
+                        </option>
+                      )}
                     </Form.Select>
                     <Form.Control.Feedback type="invalid">
                       {vistoriaErrors.tipoMobiliaId}
@@ -2454,9 +2584,10 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                         name="area"
                         value={vistoriaData.area}
                         onChange={handleVistoriaInputChange}
+                        onBlur={handleAreaBlur}
                         isInvalid={!!vistoriaErrors.area}
                         placeholder="120"
-                        min="1"
+                        min="0"
                         step="0.01"
                       />
                       <InputGroup.Text>m²</InputGroup.Text>
@@ -2470,7 +2601,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
 
                                   <Row>
                 {/* 🆕 Taxa de Deslocamento - ReadOnly para vistoriador */}
-                <Col md={isVistoriadorEditing ? 6 : 4}>
+                <Col md={isVistoriadorEditing ? 4 : 3}>
                   <Form.Group className="mb-3">
                     <Form.Label>Taxa de Deslocamento</Form.Label>
                     <InputGroup>
@@ -2497,7 +2628,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                 
                 {/* 🆕 Desconto - Oculto para vistoriador */}
                 {!isVistoriadorEditing && (
-                  <Col md={4}>
+                  <Col md={3}>
                     <Form.Group className="mb-3">
                       <Form.Label>Desconto</Form.Label>
                       <InputGroup>
@@ -2520,7 +2651,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                 )}
                 
                 {/* 🆕 Serviço Express - Disabled para vistoriador */}
-                <Col md={isVistoriadorEditing ? 6 : 4}>
+                <Col md={isVistoriadorEditing ? 4 : 3}>
                   <Form.Group className="mb-3">
                     <Form.Check
                       type="checkbox"
@@ -2539,6 +2670,31 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                     {!isVistoriadorEditing && (
                       <Form.Text className="text-muted">
                         Marque esta opção se for um serviço com atendimento prioritário
+                      </Form.Text>
+                    )}
+                  </Form.Group>
+                </Col>
+
+                {/* 🆕 Filmagem - Disabled para vistoriador */}
+                <Col md={isVistoriadorEditing ? 4 : 3}>
+                  <Form.Group className="mb-3">
+                    <Form.Check
+                      type="checkbox"
+                      name="isFilmagem"
+                      checked={vistoriaData.isFilmagem}
+                      onChange={handleVistoriaInputChange}
+                      disabled={isVistoriadorEditing}
+                      style={isVistoriadorEditing ? { cursor: 'not-allowed' } : {}}
+                      label={
+                        <span style={isVistoriadorEditing ? { color: '#6c757d', cursor: 'not-allowed' } : {}}>
+                          <FontAwesomeIcon icon={faCamera} className="text-info me-1" />
+                          Filmagem
+                        </span>
+                      }
+                    />
+                    {!isVistoriadorEditing && (
+                      <Form.Text className="text-muted">
+                        Marque esta opção se a vistoria incluir filmagem do imóvel
                       </Form.Text>
                     )}
                   </Form.Group>

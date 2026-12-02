@@ -350,6 +350,7 @@ const Consumo = ({ deslogar, usuarioLogado }) => {
                       <option key={tipo.id} value={tipo.nome} />
                     ))}
                     <option value="Express" />
+                    <option value="Filmagem" />
                     <option value="Mobiliado" />
                     <option value="Semi Mobiliado" />
                     <option value="Vazio" />

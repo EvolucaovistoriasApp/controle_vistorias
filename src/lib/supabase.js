@@ -1008,6 +1008,26 @@ export const tiposService = {
     }
   },
 
+  // Soft delete: marca como inativo. Vistorias existentes mantêm o vínculo e o nome histórico.
+  async excluirTipoMobilia(id) {
+    try {
+      const { error } = await supabase
+        .from('tipos_mobilia')
+        .update({ ativo: false })
+        .eq('id', id)
+
+      if (error) {
+        console.error('Erro ao excluir tipo de mobília:', error)
+        return { success: false, error: 'Erro ao excluir tipo de mobília' }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Erro ao excluir tipo de mobília:', error)
+      return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
   // Tipos de Vistorias
   async listarTiposVistorias() {
     try {

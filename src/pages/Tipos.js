@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Button, Table, Modal, Form, Alert, Nav, Tab, Spinner } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faEdit, faEye, faHome, faCouch, faClipboard } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faEdit, faEye, faHome, faCouch, faClipboard, faTrash } from '@fortawesome/free-solid-svg-icons';
 import DashboardLayout from '../components/DashboardLayout';
 import { tiposService } from '../lib/supabase';
 
@@ -43,6 +43,9 @@ const Tipos = ({ deslogar, usuarioLogado }) => {
   });
   const [formErrorsTipoMobilia, setFormErrorsTipoMobilia] = useState({});
   const [successMessageTipoMobilia, setSuccessMessageTipoMobilia] = useState('');
+  const [showConfirmExcluirMobilia, setShowConfirmExcluirMobilia] = useState(false);
+  const [tipoMobiliaParaExcluir, setTipoMobiliaParaExcluir] = useState(null);
+  const [excluindoMobilia, setExcluindoMobilia] = useState(false);
 
   // Estados para os modais de tipo de vistoria
   const [showModalTipoVistoria, setShowModalTipoVistoria] = useState(false);
@@ -213,6 +216,35 @@ const Tipos = ({ deslogar, usuarioLogado }) => {
       descricao: tipoMobilia.descricao
     });
     setShowModalTipoMobilia(true);
+  };
+
+  const handleConfirmarExclusaoMobilia = (tipoMobilia) => {
+    setTipoMobiliaParaExcluir(tipoMobilia);
+    setShowConfirmExcluirMobilia(true);
+  };
+
+  const handleExcluirTipoMobilia = async () => {
+    if (!tipoMobiliaParaExcluir) return;
+
+    try {
+      setExcluindoMobilia(true);
+      const result = await tiposService.excluirTipoMobilia(tipoMobiliaParaExcluir.id);
+
+      if (result.success) {
+        await carregarTiposMobilia();
+        setShowConfirmExcluirMobilia(false);
+        setTipoMobiliaParaExcluir(null);
+      } else {
+        setErrorMobilia(result.error || 'Erro ao excluir tipo de mobília');
+        setShowConfirmExcluirMobilia(false);
+      }
+    } catch (error) {
+      console.error('Erro ao excluir tipo de mobília:', error);
+      setErrorMobilia('Erro ao excluir tipo de mobília');
+      setShowConfirmExcluirMobilia(false);
+    } finally {
+      setExcluindoMobilia(false);
+    }
   };
 
   const handleEditTipoVistoria = (tipoVistoria) => {
@@ -536,6 +568,12 @@ const Tipos = ({ deslogar, usuarioLogado }) => {
                       <FontAwesomeIcon icon={faPlus} /> Novo Tipo de Mobília
                     </Button>
                   </div>
+
+                  {errorMobilia && (
+                    <Alert variant="danger" dismissible onClose={() => setErrorMobilia('')}>
+                      {errorMobilia}
+                    </Alert>
+                  )}
                   
                   {tiposMobilia.length === 0 ? (
                     <Alert variant="info">
@@ -572,12 +610,23 @@ const Tipos = ({ deslogar, usuarioLogado }) => {
                               <Button 
                                 variant="outline-secondary" 
                                 size="sm"
+                                className="me-2"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleEditTipoMobilia(tipoMobilia);
                                 }}
                               >
                                 <FontAwesomeIcon icon={faEdit} />
+                              </Button>
+                              <Button 
+                                variant="outline-danger" 
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleConfirmarExclusaoMobilia(tipoMobilia);
+                                }}
+                              >
+                                <FontAwesomeIcon icon={faTrash} />
                               </Button>
                             </td>
                           </tr>
@@ -946,6 +995,51 @@ const Tipos = ({ deslogar, usuarioLogado }) => {
               }}
             >
               Editar
+            </Button>
+          </Modal.Footer>
+        </Modal>
+
+        {/* Modal de confirmação de exclusão de tipo de mobília */}
+        <Modal
+          show={showConfirmExcluirMobilia}
+          onHide={() => !excluindoMobilia && setShowConfirmExcluirMobilia(false)}
+        >
+          <Modal.Header closeButton={!excluindoMobilia}>
+            <Modal.Title>Excluir Tipo de Mobília</Modal.Title>
+          </Modal.Header>
+          <Modal.Body>
+            <Alert variant="info" className="mb-3">
+              O tipo será removido das novas vistorias. As vistorias já lançadas
+              continuam com este tipo e não serão alteradas.
+            </Alert>
+            <p className="mb-0">
+              Deseja excluir o tipo <strong>{tipoMobiliaParaExcluir?.nome}</strong>?
+            </p>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              variant="secondary"
+              onClick={() => setShowConfirmExcluirMobilia(false)}
+              disabled={excluindoMobilia}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleExcluirTipoMobilia}
+              disabled={excluindoMobilia}
+            >
+              {excluindoMobilia ? (
+                <>
+                  <Spinner animation="border" size="sm" className="me-2" />
+                  Excluindo...
+                </>
+              ) : (
+                <>
+                  <FontAwesomeIcon icon={faTrash} className="me-1" />
+                  Confirmar Exclusão
+                </>
+              )}
             </Button>
           </Modal.Footer>
         </Modal>
