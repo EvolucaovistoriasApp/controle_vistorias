@@ -11,7 +11,14 @@ root.render(
   </React.StrictMode>
 );
 
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
+// Registra service worker para habilitar instalação do app (PWA)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = `${process.env.PUBLIC_URL || ''}/sw.js`;
+    navigator.serviceWorker.register(swUrl).catch((err) => {
+      console.warn('Service worker não registrado:', err);
+    });
+  });
+}
+
 reportWebVitals();

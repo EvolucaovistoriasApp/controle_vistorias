@@ -1895,6 +1895,372 @@ html {
     transition: none !important;
   }
 }
+/* ===== Meu Perfil ===== */
+.perfil-page {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  animation: dash-rise 0.45s ease both;
+}
+
+.perfil-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: calc(var(--app-radius) + 2px);
+  color: #f4fbfa;
+  background:
+    linear-gradient(135deg, rgba(18, 56, 67, 0.95) 0%, rgba(15, 47, 56, 0.9) 52%, rgba(31, 122, 140, 0.78) 100%);
+  box-shadow: 0 18px 40px rgba(11, 42, 50, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.perfil-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at 85% 15%, black 12%, transparent 70%);
+  pointer-events: none;
+}
+
+.perfil-hero__identity,
+.perfil-hero__badge {
+  position: relative;
+  z-index: 1;
+}
+
+.perfil-hero__identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.perfil-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-family: var(--auth-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--app-accent), var(--app-mint));
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+}
+
+.perfil-kicker {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fd4c5;
+}
+
+.perfil-hero h2 {
+  margin: 0 0 6px;
+  font-family: var(--auth-display);
+  font-size: clamp(1.35rem, 3vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.perfil-hero__lead {
+  margin: 0;
+  max-width: 46ch;
+  color: rgba(244, 251, 250, 0.78);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.perfil-hero__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.perfil-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+}
+
+.perfil-card {
+  background: #fff;
+  border: 1px solid var(--app-border);
+  border-radius: calc(var(--app-radius) + 2px);
+  box-shadow: var(--app-shadow);
+  padding: clamp(14px, 2vw, 20px);
+}
+
+.perfil-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.perfil-card__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(31, 122, 140, 0.1);
+  color: var(--app-accent-deep);
+}
+
+.perfil-card__icon--mint {
+  background: rgba(42, 157, 143, 0.14);
+  color: #1b7a5a;
+}
+
+.perfil-card__head h3 {
+  margin: 0;
+  font-family: var(--auth-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--app-ink);
+}
+
+.perfil-card__head p {
+  margin: 2px 0 0;
+  color: var(--app-ink-soft);
+  font-size: 0.84rem;
+}
+
+.perfil-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.perfil-info-item {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--app-surface-soft);
+  border: 1px solid var(--app-border);
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.perfil-info-item span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--app-ink-soft);
+}
+
+.perfil-info-item strong {
+  font-size: 0.95rem;
+  color: var(--app-ink);
+  word-break: break-word;
+}
+
+.perfil-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--app-accent-deep) !important;
+}
+
+.perfil-role--mint {
+  color: #1b7a5a !important;
+}
+
+.perfil-card--install {
+  background:
+    linear-gradient(165deg, rgba(42, 157, 143, 0.08), #fff 42%);
+}
+
+.perfil-install-copy {
+  margin: 0 0 14px;
+  color: var(--app-ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.perfil-install-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.perfil-install-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #e8f7f0;
+  color: #1b7a5a;
+}
+
+.perfil-install-status strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.perfil-install-status span {
+  font-size: 0.85rem;
+  color: #2f6b55;
+}
+
+.perfil-install-msg {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef6f8;
+  color: var(--app-accent-deep);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.perfil-ios-steps {
+  margin: 14px 0 0;
+  padding: 12px 12px 12px 32px;
+  border-radius: 14px;
+  background: #f3f7f8;
+  border: 1px solid var(--app-border);
+  color: var(--app-ink);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.perfil-ios-steps li + li {
+  margin-top: 8px;
+}
+
+.perfil-card--password {
+  width: 100%;
+}
+
+.perfil-alert {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.perfil-alert--ok {
+  background: #e8f7f0;
+  color: #1b7a5a;
+}
+
+.perfil-password-form {
+  display: grid;
+  gap: 14px;
+}
+
+.perfil-password-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.perfil-field .form-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--app-ink);
+  margin-bottom: 6px;
+}
+
+.perfil-input-wrap {
+  position: relative;
+}
+
+.perfil-input-wrap .form-control {
+  min-height: 46px;
+  padding-right: 46px;
+  border-radius: 12px;
+  border: 1.5px solid var(--app-border);
+  font-size: 0.95rem;
+}
+
+.perfil-input-wrap .form-control:focus {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 3px rgba(31, 122, 140, 0.14);
+}
+
+.perfil-eye-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #6d8791;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.perfil-eye-btn:hover {
+  background: rgba(15, 42, 51, 0.06);
+  color: var(--app-ink);
+}
+
+.perfil-password-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .perfil-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .perfil-hero {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 16px;
+  }
+
+  .perfil-hero__badge {
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  .perfil-info-grid,
+  .perfil-password-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .perfil-password-actions .dash-btn {
+    width: 100%;
+  }
+
+  .perfil-input-wrap .form-control {
+    font-size: 16px;
+  }
+}
+
 /* ===== Modal Nova / Editar Vistoria ===== */
 .vist-modal-dialog {
   max-width: min(980px, calc(100vw - 24px));
