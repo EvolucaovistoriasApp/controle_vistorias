@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Container, Row, Col, Card, Button, Table, Badge, Form, InputGroup, Modal, Alert, Spinner, Nav, Tab } from 'react-bootstrap';
+import { Row, Col, Button, Table, Form, InputGroup, Modal, Alert, Spinner, Tab } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSearch, faTrash, faEdit, faBolt, faUserTie, faUsers, faCamera, faExpand, faTimes, faSync, faFilePdf, faMapMarkerAlt, faCalendarAlt, faHome, faRuler, faBox, faBuilding, faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSearch, faTrash, faEdit, faBolt, faUserTie, faUsers, faCamera, faExpand, faTimes, faSync, faFilePdf, faMapMarkerAlt, faCalendarAlt, faBuilding, faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -554,118 +554,95 @@ const VistoriaCardMobile = ({
   showVistoriadorColumn = true
 }) => {
   return (
-    <Card className="mb-3 shadow-sm" style={{ borderLeft: '4px solid #0d6efd' }}>
-      <Card.Body className="p-3">
-        {/* Cabeçalho do Card */}
-        <div className="d-flex justify-content-between align-items-start mb-2">
-          <div className="flex-grow-1">
-            <div className="d-flex align-items-center gap-2 mb-1">
-              <strong className="text-primary fs-6">{vistoria.codigo}</strong>
-              {vistoria.is_express && (
-                <Badge bg="warning" className="d-flex align-items-center">
-                  <FontAwesomeIcon icon={faBolt} size="xs" />
-                </Badge>
-              )}
-              {vistoria.is_filmagem && (
-                <Badge bg="info" className="d-flex align-items-center">
-                  <FontAwesomeIcon icon={faCamera} size="xs" />
-                </Badge>
-              )}
-            </div>
-            <div className="text-muted small">
-              <FontAwesomeIcon icon={faCalendarAlt} className="me-1" />
-              {formatDate(vistoria.data_vistoria)}
-            </div>
-          </div>
-          <div className="text-end">
-            {isVistoriadorView ? (
-              <ValorRemuneracaoVistoriador vistoria={vistoria} />
-            ) : (
-              <ValorMonetarioVistoria vistoria={vistoria} />
+    <article className="dash-vistoria-card">
+      <header className="dash-vistoria-card__head">
+        <div className="dash-vistoria-card__identity">
+          <div className="dash-vistoria-card__code-row">
+            <strong className="dash-vistoria-card__code">{vistoria.codigo}</strong>
+            {vistoria.is_express && (
+              <span className="dash-pill dash-pill--warn" title="Express">
+                <FontAwesomeIcon icon={faBolt} />
+              </span>
+            )}
+            {vistoria.is_filmagem && (
+              <span className="dash-pill dash-pill--info" title="Filmagem">
+                <FontAwesomeIcon icon={faCamera} />
+              </span>
             )}
           </div>
-        </div>
-
-        {/* Informações Principais */}
-        <div className="mb-2">
-          <div className="d-flex align-items-center mb-1">
-            <FontAwesomeIcon icon={faBuilding} className="text-muted me-2" size="sm" />
-            <span className="small">{vistoria.imobiliarias?.nome || 'N/A'}</span>
+          <div className="dash-vistoria-card__date">
+            <FontAwesomeIcon icon={faCalendarAlt} />
+            {formatDate(vistoria.data_vistoria)}
           </div>
-          {showVistoriadorColumn && vistoria.vistoriadores?.nome && (
-            <div className="d-flex align-items-center mb-1">
-              <FontAwesomeIcon icon={faUserTie} className="text-muted me-2" size="sm" />
-              <span className="small">
-                {vistoria.vistoriadores.nome.split(' ')[0] + ' ' + (vistoria.vistoriadores.nome.split(' ')[1] || '')}
-              </span>
-            </div>
+        </div>
+        <div className="dash-vistoria-card__value">
+          {isVistoriadorView ? (
+            <ValorRemuneracaoVistoriador vistoria={vistoria} />
+          ) : (
+            <ValorMonetarioVistoria vistoria={vistoria} />
           )}
-          <div className="d-flex align-items-start mb-1">
-            <FontAwesomeIcon icon={faMapMarkerAlt} className="text-muted me-2 mt-1" size="sm" style={{ flexShrink: 0 }} />
-            <span className="small" style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }} title={vistoria.endereco}>
-              {vistoria.endereco}
+        </div>
+      </header>
+
+      <div className="dash-vistoria-card__meta">
+        <div className="dash-vistoria-card__meta-item">
+          <FontAwesomeIcon icon={faBuilding} />
+          <span>{vistoria.imobiliarias?.nome || 'N/A'}</span>
+        </div>
+        {showVistoriadorColumn && vistoria.vistoriadores?.nome && (
+          <div className="dash-vistoria-card__meta-item">
+            <FontAwesomeIcon icon={faUserTie} />
+            <span>
+              {vistoria.vistoriadores.nome.split(' ')[0] + ' ' + (vistoria.vistoriadores.nome.split(' ')[1] || '')}
             </span>
           </div>
+        )}
+        <div className="dash-vistoria-card__meta-item dash-vistoria-card__meta-item--address">
+          <FontAwesomeIcon icon={faMapMarkerAlt} />
+          <span title={vistoria.endereco}>{vistoria.endereco}</span>
         </div>
+      </div>
 
-        {/* Detalhes em Grid */}
-        <div className="row g-2 mb-2" style={{ marginLeft: 0, marginRight: 0 }}>
-          <div className="col-6" style={{ paddingLeft: '4px', paddingRight: '4px' }}>
-            <div className="d-flex align-items-center" style={{ flexWrap: 'wrap' }}>
-              <FontAwesomeIcon icon={faHome} className="text-muted me-1" size="xs" style={{ flexShrink: 0 }} />
-              <span className="small text-muted" style={{ whiteSpace: 'nowrap' }}>Tipo:</span>
-              <span className="small ms-1 fw-semibold" style={{ wordBreak: 'break-word' }}>{vistoria.tipos_imoveis?.nome || 'N/A'}</span>
-            </div>
-          </div>
-          <div className="col-6" style={{ paddingLeft: '4px', paddingRight: '4px' }}>
-            <div className="d-flex align-items-center" style={{ flexWrap: 'wrap' }}>
-              <FontAwesomeIcon icon={faRuler} className="text-muted me-1" size="xs" style={{ flexShrink: 0 }} />
-              <span className="small text-muted" style={{ whiteSpace: 'nowrap' }}>Área:</span>
-              <span className="small ms-1 fw-semibold">{vistoria.area_imovel}m²</span>
-            </div>
-          </div>
-          <div className="col-6" style={{ paddingLeft: '4px', paddingRight: '4px' }}>
-            <div className="d-flex align-items-center" style={{ flexWrap: 'wrap' }}>
-              <FontAwesomeIcon icon={faBox} className="text-muted me-1" size="xs" style={{ flexShrink: 0 }} />
-              <span className="small text-muted" style={{ whiteSpace: 'nowrap' }}>Mobília:</span>
-              <span className="small ms-1 fw-semibold" style={{ wordBreak: 'break-word' }}>{vistoria.tipos_mobilia?.nome || 'N/A'}</span>
-            </div>
-          </div>
-          <div className="col-6" style={{ paddingLeft: '4px', paddingRight: '4px' }}>
-            <div className="d-flex align-items-center" style={{ flexWrap: 'wrap' }}>
-              <span className="small text-muted" style={{ whiteSpace: 'nowrap' }}>Consumo:</span>
-              <span className="small ms-1 fw-bold text-primary">
-                {parseFloat(vistoria.consumo_calculado).toFixed(1)}
-              </span>
-            </div>
-          </div>
+      <div className="dash-vistoria-card__grid">
+        <div>
+          <span>Tipo</span>
+          <strong>{vistoria.tipos_imoveis?.nome || 'N/A'}</strong>
         </div>
+        <div>
+          <span>Área</span>
+          <strong>{vistoria.area_imovel} m²</strong>
+        </div>
+        <div>
+          <span>Mobília</span>
+          <strong>{vistoria.tipos_mobilia?.nome || 'N/A'}</strong>
+        </div>
+        <div>
+          <span>Consumo</span>
+          <strong className="dash-accent">{parseFloat(vistoria.consumo_calculado).toFixed(1)}</strong>
+        </div>
+      </div>
 
-        {/* Botões de Ação */}
-        <div className="d-flex gap-2 mt-2 pt-2 border-top">
-          <Button 
-            variant="outline-warning" 
-            size="sm" 
-            className="flex-fill"
-            onClick={() => handleEditarVistoria(vistoria, isVistoriadorView)}
+      <footer className="dash-vistoria-card__actions">
+        <button
+          type="button"
+          className="dash-btn dash-btn--ghost"
+          onClick={() => handleEditarVistoria(vistoria, isVistoriadorView)}
+        >
+          <FontAwesomeIcon icon={faEdit} />
+          Editar
+        </button>
+        {!isVistoriadorView && (
+          <button
+            type="button"
+            className="dash-btn dash-btn--danger-ghost"
+            onClick={() => handleConfirmarExclusao(vistoria)}
           >
-            <FontAwesomeIcon icon={faEdit} className="me-1" />
-            Editar
-          </Button>
-          {!isVistoriadorView && (
-            <Button 
-              variant="outline-danger" 
-              size="sm"
-              className="flex-fill"
-              onClick={() => handleConfirmarExclusao(vistoria)}
-            >
-              <FontAwesomeIcon icon={faTrash} className="me-1" />
-              Excluir
-            </Button>
-          )}
-        </div>
-      </Card.Body>
-    </Card>
+            <FontAwesomeIcon icon={faTrash} />
+            Excluir
+          </button>
+        )}
+      </footer>
+    </article>
   );
 };
 
@@ -686,14 +663,15 @@ const TabelaVistorias = ({
   
   if (vistoriasFiltradas.length === 0) {
     return (
-      <div className="text-center py-5">
-        <FontAwesomeIcon icon={faSearch} className="text-muted fs-1 mb-3" />
-        <h5 className="text-muted">Nenhuma vistoria encontrada</h5>
-        <p className="text-muted">
-          {!isVistoriadorView ? 
-            'Clique em "Nova Vistoria" para cadastrar a primeira vistoria.' :
-            'Não há vistorias disponíveis para visualização.'
-          }
+      <div className="dash-empty">
+        <div className="dash-empty__icon">
+          <FontAwesomeIcon icon={faSearch} />
+        </div>
+        <h3>Nenhuma vistoria encontrada</h3>
+        <p>
+          {!isVistoriadorView
+            ? 'Clique em "Nova Vistoria" para cadastrar a primeira vistoria.'
+            : 'Não há vistorias disponíveis para visualização.'}
         </p>
       </div>
     );
@@ -720,110 +698,108 @@ const TabelaVistorias = ({
 
   // Renderizar tabela no desktop
   return (
-    <div className="table-responsive">
-      <Table hover className="table-sm mb-0">
-        <thead className="table-dark">
+    <div className="dash-table-wrap">
+      <Table hover className="dash-table mb-0">
+        <thead>
           <tr>
-            <th style={{ width: '4%' }}>Código</th>
-            <th style={{ width: showVistoriadorColumn ? '8%' : '10%' }}>Imobiliária</th>
-            {showVistoriadorColumn && <th style={{ width: '7%' }}>Vistoriador</th>}
-            <th style={{ width: '6%' }}>Data</th>
-            <th style={{ width: '8%' }}>Tipo</th>
-            <th style={{ width: '6%' }}>Área</th>
-            <th style={{ width: '6%' }}>Mobília</th>
-            <th style={{ width: '5%', textAlign: 'center' }}>Consumo</th>
-            <th style={{ width: showVistoriadorColumn ? '37%' : '42%' }}>Endereço</th>
-            <th style={{ width: '7%' }}>Valor</th>
-            <th style={{ width: '6%' }}>Ações</th>
+            <th className="dash-table__codigo">Código</th>
+            <th className="dash-table__imob">Imobiliária</th>
+            {showVistoriadorColumn && <th className="dash-table__vist">Vistoriador</th>}
+            <th className="dash-table__data">Data</th>
+            <th className="dash-table__tipo">Tipo</th>
+            <th className="dash-table__area">Área</th>
+            <th className="dash-table__mobilia">Mobília</th>
+            <th className="dash-table__consumo text-center">Consumo</th>
+            <th className="dash-table__address">Endereço</th>
+            <th className="dash-table__valor">Valor</th>
+            <th className="dash-table__acoes">Ações</th>
           </tr>
         </thead>
         <tbody>
-          {vistoriasFiltradas.map((vistoria) => (
+          {vistoriasFiltradas.map((vistoria) => {
+            const nomeVistoriador = vistoria.vistoriadores?.nome
+              ? vistoria.vistoriadores.nome.split(' ')[0] + ' ' + (vistoria.vistoriadores.nome.split(' ')[1] || '')
+              : 'N/A';
+            const nomeImobiliaria = vistoria.imobiliarias?.nome || 'N/A';
+
+            return (
             <tr key={vistoria.id}>
-              <td className="text-nowrap">
-                <strong className="text-primary" style={{ fontSize: '0.9em' }}>
+              <td className="dash-table__codigo">
+                <strong className="dash-accent">
                   {vistoria.codigo}
                 </strong>
                 {vistoria.is_express && (
-                  <Badge bg="warning" size="sm" className="ms-1">
+                  <span className="dash-pill dash-pill--warn ms-1" title="Express">
                     <FontAwesomeIcon icon={faBolt} />
-                  </Badge>
+                  </span>
                 )}
                 {vistoria.is_filmagem && (
-                  <Badge bg="info" size="sm" className="ms-1">
+                  <span className="dash-pill dash-pill--info ms-1" title="Filmagem">
                     <FontAwesomeIcon icon={faCamera} />
-                  </Badge>
+                  </span>
                 )}
               </td>
-              <td className="text-nowrap" style={{ fontSize: '0.9em' }}>
-                {vistoria.imobiliarias?.nome || 'N/A'}
+              <td className="dash-table__imob" title={nomeImobiliaria}>
+                <span className="dash-table__clip">{nomeImobiliaria}</span>
               </td>
               {showVistoriadorColumn && (
-                <td className="text-nowrap" style={{ fontSize: '0.9em' }}>
-                  {vistoria.vistoriadores?.nome ? 
-                    vistoria.vistoriadores.nome.split(' ')[0] + ' ' + (vistoria.vistoriadores.nome.split(' ')[1] || '') : 
-                    'N/A'
-                  }
+                <td className="dash-table__vist" title={nomeVistoriador}>
+                  <span className="dash-table__clip">{nomeVistoriador}</span>
                 </td>
               )}
-              <td className="text-nowrap" style={{ fontSize: '0.9em' }}>
+              <td className="dash-table__data text-nowrap">
                 {formatDate(vistoria.data_vistoria)}
               </td>
-              <td className="text-nowrap" style={{ fontSize: '0.85em' }}>
-                {vistoria.tipos_imoveis?.nome || 'N/A'}
+              <td className="dash-table__tipo" title={vistoria.tipos_imoveis?.nome || 'N/A'}>
+                <span className="dash-table__clip">{vistoria.tipos_imoveis?.nome || 'N/A'}</span>
               </td>
-              <td className="text-nowrap" style={{ fontSize: '0.9em' }}>
+              <td className="dash-table__area text-nowrap">
                 {vistoria.area_imovel}m²
               </td>
-              <td className="text-nowrap" style={{ fontSize: '0.85em' }}>
-                {vistoria.tipos_mobilia?.nome || 'N/A'}
+              <td className="dash-table__mobilia" title={vistoria.tipos_mobilia?.nome || 'N/A'}>
+                <span className="dash-table__clip">{vistoria.tipos_mobilia?.nome || 'N/A'}</span>
               </td>
-              <td className="text-nowrap text-center" style={{ fontSize: '0.9em' }}>
+              <td className="dash-table__consumo text-nowrap text-center">
                 <strong>{parseFloat(vistoria.consumo_calculado).toFixed(1)}</strong>
               </td>
-              <td 
-                className="text-truncate" 
-                style={{ 
-                  maxWidth: '300px',
-                  fontSize: '0.85em' 
-                }}
+              <td
+                className="dash-table__address"
                 title={vistoria.endereco}
               >
-                {vistoria.endereco}
+                <span className="dash-table__address-text">{vistoria.endereco}</span>
               </td>
-              <td className="text-nowrap">
+              <td className="text-nowrap dash-table__valor">
                 {isVistoriadorView ? (
                   <ValorRemuneracaoVistoriador vistoria={vistoria} />
                 ) : (
                   <ValorMonetarioVistoria vistoria={vistoria} />
                 )}
               </td>
-              <td className="text-nowrap">
-                <Button 
-                  variant="outline-warning" 
-                  size="sm" 
-                  className="me-1 btn-sm"
-                  title="Editar vistoria"
-                  style={{ padding: '0.2rem 0.4rem' }}
-                  onClick={() => handleEditarVistoria(vistoria, isVistoriadorView)}
-                >
-                  <FontAwesomeIcon icon={faEdit} size="sm" />
-                </Button>
-                {!isVistoriadorView && (
-                  <Button 
-                    variant="outline-danger" 
-                    size="sm"
-                    className="btn-sm"
-                    title="Excluir vistoria"
-                    style={{ padding: '0.2rem 0.4rem' }}
-                    onClick={() => handleConfirmarExclusao(vistoria)}
+              <td className="text-nowrap dash-table__acoes">
+                <div className="dash-table__actions">
+                  <button
+                    type="button"
+                    className="dash-icon-action"
+                    title="Editar vistoria"
+                    onClick={() => handleEditarVistoria(vistoria, isVistoriadorView)}
                   >
-                    <FontAwesomeIcon icon={faTrash} size="sm" />
-                  </Button>
-                )}
+                    <FontAwesomeIcon icon={faEdit} />
+                  </button>
+                  {!isVistoriadorView && (
+                    <button
+                      type="button"
+                      className="dash-icon-action dash-icon-action--danger"
+                      title="Excluir vistoria"
+                      onClick={() => handleConfirmarExclusao(vistoria)}
+                    >
+                      <FontAwesomeIcon icon={faTrash} />
+                    </button>
+                  )}
+                </div>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </Table>
     </div>
@@ -1888,390 +1864,362 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
     }
   };
 
+  const filtrosAtivosAdmin = [
+    filtroTexto ? 1 : 0,
+    dataInicio ? 1 : 0,
+    dataFim ? 1 : 0,
+    vistoriadorFiltro ? 1 : 0
+  ].reduce((a, b) => a + b, 0);
+
+  const filtrosAtivosVistoriador = [
+    filtroTexto ? 1 : 0,
+    dataInicio ? 1 : 0,
+    dataFim ? 1 : 0
+  ].reduce((a, b) => a + b, 0);
+
   if (loading) {
     return (
       <DashboardLayout deslogar={deslogar} usuarioLogado={usuarioLogado}>
-        <Container fluid>
-          <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '400px' }}>
-            <div className="text-center">
-              <Spinner animation="border" variant="primary" />
-              <p className="mt-2">Carregando dashboard...</p>
-            </div>
-          </div>
-        </Container>
+        <div className="dash-loading">
+          <Spinner animation="border" />
+          <p>Carregando dashboard...</p>
+        </div>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout deslogar={deslogar} usuarioLogado={usuarioLogado}>
-      <Container fluid className="dashboard-container-main" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
-        <Row>
-          <Col>
-            <Card className="shadow-sm">
-              <Card.Body className="p-3">
-                {/* 🆕 Navegação por Tabs */}
-                <Tab.Container activeKey={activeTab} onSelect={(key) => setActiveTab(key)}>
-                  <Nav variant="tabs" className="mb-3">
-                    {/* 🆕 Aba Administrador - Apenas para admins */}
-                    {usuarioLogado?.tipo === 'admin' && (
-                      <Nav.Item>
-                        <Nav.Link eventKey="administrador">
-                          <FontAwesomeIcon icon={faUserTie} className="me-2" />
-                          Dashboard Administrador
-                          <span className="text-muted ms-2">({vistoriasFiltradas.length} vistorias)</span>
-                        </Nav.Link>
-                      </Nav.Item>
-                    )}
-                    <Nav.Item>
-                      <Nav.Link eventKey="vistoriador">
-                        <FontAwesomeIcon icon={faUsers} className="me-2" />
-                        Dashboard Vistoriador
-                        <span className="text-muted ms-2">({vistoriasFiltradas.length} vistorias)</span>
-                      </Nav.Link>
-                    </Nav.Item>
-                  </Nav>
+      <div className="dash-page">
+        <section className="dash-hero">
+          <div className="dash-hero__copy">
+            <p className="dash-kicker">Operação de campo</p>
+            <h2>Painel de vistorias</h2>
+            <p className="dash-hero__lead">
+              Acompanhe, filtre e registre vistorias com visão clara para gestão e equipe de campo.
+            </p>
+          </div>
+          <div className="dash-hero__stats">
+            <div className="dash-stat">
+              <span>Registros</span>
+              <strong>{vistoriasFiltradas.length}</strong>
+            </div>
+            <div className="dash-stat">
+              <span>Visão</span>
+              <strong>{activeTab === 'administrador' ? 'Admin' : 'Campo'}</strong>
+            </div>
+          </div>
+        </section>
 
-                  <Tab.Content>
-                    {/* Aba do Administrador - Apenas para admins */}
-                    {usuarioLogado?.tipo === 'admin' && (
-                      <Tab.Pane eventKey="administrador">
-                      <div className={`d-flex ${isMobile ? 'flex-column' : 'justify-content-between'} align-items-${isMobile ? 'stretch' : 'center'} mb-3 gap-2`}>
-                        <div className={isMobile ? 'text-center mb-2' : ''}>
-                          <small className="text-muted">
-                            Visualização de TODAS as vistorias - Criar, editar e excluir
-                          </small>
-                        </div>
-                        <div className={`d-flex gap-2 ${isMobile ? 'flex-column w-100' : ''}`}>
-                          {/* 📄 Botão para gerar relatório */}
-                          <Button 
-                            variant="outline-info" 
-                            size="sm"
-                            onClick={() => handleGerarRelatorio(false)}
-                            title="Gerar relatório em PDF"
-                            disabled={loading || gerandoRelatorio || vistoriasFiltradas.length === 0}
-                            className={isMobile ? 'w-100' : ''}
-                          >
-                            {gerandoRelatorio ? (
-                              <Spinner animation="border" size="sm" />
-                            ) : (
-                              <>
-                                <FontAwesomeIcon icon={faFilePdf} className="me-1" />
-                                {isMobile ? 'Relatório PDF' : 'Relatório'}
-                              </>
-                            )}
-                          </Button>
+        <section className="dash-panel">
+          <Tab.Container activeKey={activeTab} onSelect={(key) => setActiveTab(key)}>
+            <div className="dash-tabs" role="tablist">
+              {usuarioLogado?.tipo === 'admin' && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'administrador'}
+                  className={`dash-tab ${activeTab === 'administrador' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('administrador')}
+                >
+                  <FontAwesomeIcon icon={faUserTie} />
+                  <span>Administrador</span>
+                  <em>{vistoriasFiltradas.length}</em>
+                </button>
+              )}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'vistoriador'}
+                className={`dash-tab ${activeTab === 'vistoriador' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('vistoriador')}
+              >
+                <FontAwesomeIcon icon={faUsers} />
+                <span>Vistoriador</span>
+                <em>{vistoriasFiltradas.length}</em>
+              </button>
+            </div>
 
-                          {/* 🔄 Botão para recarregar lista */}
-                          <Button 
-                            variant="outline-secondary" 
-                            size="sm"
-                            onClick={handleRecarregarLista}
-                            title="Recarregar lista de vistorias"
-                            disabled={loading}
-                            className={isMobile ? 'w-100' : ''}
-                          >
-                            <FontAwesomeIcon icon={faSync} spin={loading} className={isMobile ? 'me-2' : ''} />
-                            {isMobile && 'Recarregar'}
-                          </Button>
-                          
-                          <Button 
-                            variant="success" 
-                            onClick={handleShowNovaVistoriaModal}
-                            disabled={loading || loadingModal}
-                            className={isMobile ? 'w-100' : 'text-nowrap'}
-                          >
-                            {loadingModal ? (
-                              <>
-                                <Spinner animation="border" size="sm" className="me-2" />
-                                Carregando...
-                              </>
-                            ) : (
-                              <>
-                                <FontAwesomeIcon icon={faPlus} className="me-2" />
-                                Nova Vistoria
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                      </div>
+            <Tab.Content>
+              {usuarioLogado?.tipo === 'admin' && (
+                <Tab.Pane eventKey="administrador">
+                  <div className="dash-toolbar">
+                    <p className="dash-toolbar__hint">
+                      Visão completa — criar, editar e excluir vistorias
+                    </p>
+                    <div className="dash-toolbar__actions">
+                      <button
+                        type="button"
+                        className="dash-btn dash-btn--ghost"
+                        onClick={() => handleGerarRelatorio(false)}
+                        title="Gerar relatório em PDF"
+                        disabled={loading || gerandoRelatorio || vistoriasFiltradas.length === 0}
+                      >
+                        {gerandoRelatorio ? (
+                          <Spinner animation="border" size="sm" />
+                        ) : (
+                          <>
+                            <FontAwesomeIcon icon={faFilePdf} />
+                            Relatório
+                          </>
+                        )}
+                      </button>
 
-                      {/* Total de Valores */}
-                      <Row className="mb-3">
-                        <Col md={12}>
-                          <div className={`d-flex ${isMobile ? 'justify-content-center flex-column align-items-center' : 'justify-content-between align-items-center'} total-value-mobile`}>
-                            <div className={`d-flex ${isMobile ? 'w-100 justify-content-center mb-2' : ''} align-items-center`}>
-                              <Button
-                                variant="outline-primary"
-                                size="sm"
-                                onClick={() => setFiltrosVisiveis(!filtrosVisiveis)}
-                                className={isMobile ? 'w-100' : ''}
-                              >
-                                <FontAwesomeIcon icon={faFilter} className="me-2" />
-                                Filtros
-                                <FontAwesomeIcon 
-                                  icon={filtrosVisiveis ? faChevronUp : faChevronDown} 
-                                  className="ms-2" 
-                                  size="sm"
-                                />
-                              </Button>
-                              {/* Indicador de filtros ativos */}
-                              {(filtroTexto || dataInicio || dataFim || vistoriadorFiltro) && (
-                                <Badge bg="primary" className="ms-2">
-                                  {[
-                                    filtroTexto ? 1 : 0,
-                                    dataInicio ? 1 : 0,
-                                    dataFim ? 1 : 0,
-                                    vistoriadorFiltro ? 1 : 0
-                                  ].reduce((a, b) => a + b, 0)}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className={`d-flex ${isMobile ? 'w-100 justify-content-center' : ''} align-items-center`}>
-                              <span className="text-muted me-2">Total de Valores:</span>
-                              <span className="fs-5 text-primary fw-bold">
-                                <TotalValorVistorias vistorias={vistoriasFiltradas} />
-                              </span>
-                            </div>
-                          </div>
-                        </Col>
-                      </Row>
+                      <button
+                        type="button"
+                        className="dash-btn dash-btn--ghost"
+                        onClick={handleRecarregarLista}
+                        title="Recarregar lista de vistorias"
+                        disabled={loading}
+                      >
+                        <FontAwesomeIcon icon={faSync} spin={loading} />
+                        {isMobile ? 'Recarregar' : null}
+                      </button>
 
-                      {/* Filtros - Aba Administrador */}
-                      {filtrosVisiveis && (
-                      <Row className="mb-3 dashboard-filters-mobile" style={{ animation: 'slideDown 0.3s ease-out' }}>
-                        <Col xs={12} md={6} lg={3}>
-                          <InputGroup size="sm">
-                            <InputGroup.Text>
-                              <FontAwesomeIcon icon={faSearch} />
-                            </InputGroup.Text>
-                            <Form.Control
-                              type="text"
-                              placeholder="Filtrar vistorias..."
-                              value={filtroTexto}
-                              onChange={(e) => setFiltroTexto(e.target.value)}
-                            />
-                          </InputGroup>
-                        </Col>
-                        <Col xs={6} md={3} lg={2}>
-                          <Form.Control
-                            type="date"
-                            size="sm"
-                            placeholder="Data início"
-                            value={dataInicio}
-                            onChange={(e) => setDataInicio(e.target.value)}
-                            title="Data de início"
-                          />
-                        </Col>
-                        <Col xs={6} md={3} lg={2}>
-                          <Form.Control
-                            type="date"
-                            size="sm"
-                            placeholder="Data fim"
-                            value={dataFim}
-                            onChange={(e) => setDataFim(e.target.value)}
-                            title="Data final"
-                          />
-                        </Col>
-                        <Col xs={12} md={6} lg={3}>
-                          <Form.Select
-                            size="sm"
-                            value={vistoriadorFiltro}
-                            onChange={(e) => setVistoriadorFiltro(e.target.value)}
-                          >
-                            <option value="">Todos os vistoriadores</option>
-                            {vistoriadores.map(vistoriador => (
-                              <option key={vistoriador.id} value={vistoriador.id}>
-                                {vistoriador.nome}
-                              </option>
-                            ))}
-                          </Form.Select>
-                        </Col>
-                        <Col xs={12} md={6} lg={2}>
-                          <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            className="w-100"
-                            onClick={() => {
-                              setFiltroTexto('');
-                              setDataInicio('');
-                              setDataFim('');
-                              setVistoriadorFiltro('');
-                            }}
-                          >
-                            Limpar Filtros
-                          </Button>
-                        </Col>
-                      </Row>
+                      <button
+                        type="button"
+                        className="dash-btn dash-btn--primary"
+                        onClick={handleShowNovaVistoriaModal}
+                        disabled={loading || loadingModal}
+                      >
+                        {loadingModal ? (
+                          <>
+                            <Spinner animation="border" size="sm" />
+                            Carregando...
+                          </>
+                        ) : (
+                          <>
+                            <FontAwesomeIcon icon={faPlus} />
+                            Nova Vistoria
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="dash-summary">
+                    <div className="dash-summary__filters">
+                      <button
+                        type="button"
+                        className={`dash-btn dash-btn--ghost ${filtrosVisiveis ? 'is-active' : ''}`}
+                        onClick={() => setFiltrosVisiveis(!filtrosVisiveis)}
+                      >
+                        <FontAwesomeIcon icon={faFilter} />
+                        Filtros
+                        <FontAwesomeIcon icon={filtrosVisiveis ? faChevronUp : faChevronDown} />
+                      </button>
+                      {filtrosAtivosAdmin > 0 && (
+                        <span className="dash-count-badge">{filtrosAtivosAdmin}</span>
                       )}
+                    </div>
+                    <div className="dash-metric">
+                      <span>Total de valores</span>
+                      <strong className="dash-metric__value">
+                        <TotalValorVistorias vistorias={vistoriasFiltradas} />
+                      </strong>
+                    </div>
+                  </div>
 
-                      <TabelaVistorias 
-                        vistoriasFiltradas={vistoriasFiltradas} 
-                        formatDate={formatDate} 
-                        handleEditarVistoria={handleEditarVistoria} 
-                        handleConfirmarExclusao={handleConfirmarExclusao}
-                        isVistoriadorView={false}
-                        usuarioLogado={usuarioLogado}
-                      />
-                    </Tab.Pane>
-                    )}
-
-                    {/* Aba do Vistoriador */}
-                    <Tab.Pane eventKey="vistoriador">
-                      <div className={`d-flex ${isMobile ? 'flex-column' : 'justify-content-between'} align-items-${isMobile ? 'stretch' : 'center'} mb-3 gap-2`}>
-                        <div className={isMobile ? 'text-center mb-2' : ''}>
-                          <small className="text-muted">
-                            Visualização apenas das SUAS vistorias - Edição permitida
-                          </small>
-                        </div>
-                        <div className={`d-flex gap-2 ${isMobile ? 'flex-column w-100' : ''}`}>
-                          {/* 📄 Botão para gerar relatório de remuneração */}
-                          <Button 
-                            variant="outline-success" 
-                            size="sm"
-                            onClick={() => handleGerarRelatorio(true)}
-                            title="Gerar relatório de remuneração em PDF"
-                            disabled={loading || gerandoRelatorio || vistoriasFiltradas.length === 0}
-                            className={isMobile ? 'w-100' : ''}
-                          >
-                            {gerandoRelatorio ? (
-                              <Spinner animation="border" size="sm" />
-                            ) : (
-                              <>
-                                <FontAwesomeIcon icon={faFilePdf} className="me-1" />
-                                {isMobile ? 'Relatório PDF' : 'Relatório'}
-                              </>
-                            )}
-                          </Button>
-                        </div>
+                  {filtrosVisiveis && (
+                    <div className="dash-filters">
+                      <div className="dash-field dash-field--search">
+                        <FontAwesomeIcon icon={faSearch} />
+                        <input
+                          type="text"
+                          placeholder="Buscar vistorias..."
+                          value={filtroTexto}
+                          onChange={(e) => setFiltroTexto(e.target.value)}
+                        />
                       </div>
-
-                      {/* Total de Remuneração */}
-                      <Row className="mb-3">
-                        <Col md={12}>
-                          <div className={`d-flex ${isMobile ? 'justify-content-center flex-column align-items-center' : 'justify-content-between align-items-center'} total-value-mobile`}>
-                            <div className={`d-flex ${isMobile ? 'w-100 justify-content-center mb-2' : ''} align-items-center`}>
-                              <Button
-                                variant="outline-primary"
-                                size="sm"
-                                onClick={() => setFiltrosVisiveis(!filtrosVisiveis)}
-                                className={isMobile ? 'w-100' : ''}
-                              >
-                                <FontAwesomeIcon icon={faFilter} className="me-2" />
-                                Filtros
-                                <FontAwesomeIcon 
-                                  icon={filtrosVisiveis ? faChevronUp : faChevronDown} 
-                                  className="ms-2" 
-                                  size="sm"
-                                />
-                              </Button>
-                              {/* Indicador de filtros ativos */}
-                              {(filtroTexto || dataInicio || dataFim) && (
-                                <Badge bg="primary" className="ms-2">
-                                  {[
-                                    filtroTexto ? 1 : 0,
-                                    dataInicio ? 1 : 0,
-                                    dataFim ? 1 : 0
-                                  ].reduce((a, b) => a + b, 0)}
-                                </Badge>
-                              )}
-                            </div>
-                            <div className={`d-flex ${isMobile ? 'w-100 justify-content-center' : ''} align-items-center`}>
-                              <span className="text-muted me-2">Total de Remuneração:</span>
-                              <span className="fs-5 text-success fw-bold">
-                                <TotalRemuneracaoVistoriadores vistorias={vistoriasFiltradas} />
-                              </span>
-                            </div>
-                          </div>
-                        </Col>
-                      </Row>
-
-                      {/* Filtros - Aba Vistoriador */}
-                      {filtrosVisiveis && (
-                      <Row className="mb-3 dashboard-filters-mobile" style={{ animation: 'slideDown 0.3s ease-out' }}>
-                        <Col xs={12} md={6} lg={4}>
-                          <InputGroup size="sm">
-                            <InputGroup.Text>
-                              <FontAwesomeIcon icon={faSearch} />
-                            </InputGroup.Text>
-                            <Form.Control
-                              type="text"
-                              placeholder="Filtrar vistorias..."
-                              value={filtroTexto}
-                              onChange={(e) => setFiltroTexto(e.target.value)}
-                            />
-                          </InputGroup>
-                        </Col>
-                        <Col xs={6} md={3} lg={2}>
-                          <Form.Control
-                            type="date"
-                            size="sm"
-                            placeholder="Data início"
-                            value={dataInicio}
-                            onChange={(e) => setDataInicio(e.target.value)}
-                            title="Data de início"
-                          />
-                        </Col>
-                        <Col xs={6} md={3} lg={2}>
-                          <Form.Control
-                            type="date"
-                            size="sm"
-                            placeholder="Data fim"
-                            value={dataFim}
-                            onChange={(e) => setDataFim(e.target.value)}
-                            title="Data final"
-                          />
-                        </Col>
-                        <Col xs={12} md={6} lg={2}>
-                          <Button
-                            variant="outline-secondary"
-                            size="sm"
-                            className="w-100"
-                            onClick={() => {
-                              setFiltroTexto('');
-                              setDataInicio('');
-                              setDataFim('');
-                            }}
-                          >
-                            Limpar Filtros
-                          </Button>
-                        </Col>
-                      </Row>
-                      )}
-
-                      <TabelaVistorias 
-                        vistoriasFiltradas={vistoriasFiltradas} 
-                        formatDate={formatDate} 
-                        handleEditarVistoria={handleEditarVistoria} 
-                        handleConfirmarExclusao={handleConfirmarExclusao}
-                        isVistoriadorView={true}
-                        usuarioLogado={usuarioLogado}
+                      <input
+                        type="date"
+                        className="dash-input"
+                        value={dataInicio}
+                        onChange={(e) => setDataInicio(e.target.value)}
+                        title="Data de início"
                       />
-                    </Tab.Pane>
-                  </Tab.Content>
-                </Tab.Container>
-              </Card.Body>
-            </Card>
-          </Col>
-        </Row>
+                      <input
+                        type="date"
+                        className="dash-input"
+                        value={dataFim}
+                        onChange={(e) => setDataFim(e.target.value)}
+                        title="Data final"
+                      />
+                      <select
+                        className="dash-input"
+                        value={vistoriadorFiltro}
+                        onChange={(e) => setVistoriadorFiltro(e.target.value)}
+                      >
+                        <option value="">Todos os vistoriadores</option>
+                        {vistoriadores.map((vistoriador) => (
+                          <option key={vistoriador.id} value={vistoriador.id}>
+                            {vistoriador.nome}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="dash-btn dash-btn--ghost"
+                        onClick={() => {
+                          setFiltroTexto('');
+                          setDataInicio('');
+                          setDataFim('');
+                          setVistoriadorFiltro('');
+                        }}
+                      >
+                        Limpar
+                      </button>
+                    </div>
+                  )}
+
+                  <TabelaVistorias
+                    vistoriasFiltradas={vistoriasFiltradas}
+                    formatDate={formatDate}
+                    handleEditarVistoria={handleEditarVistoria}
+                    handleConfirmarExclusao={handleConfirmarExclusao}
+                    isVistoriadorView={false}
+                    usuarioLogado={usuarioLogado}
+                  />
+                </Tab.Pane>
+              )}
+
+              <Tab.Pane eventKey="vistoriador">
+                <div className="dash-toolbar">
+                  <p className="dash-toolbar__hint">
+                    Suas vistorias — edição permitida
+                  </p>
+                  <div className="dash-toolbar__actions">
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--ghost"
+                      onClick={() => handleGerarRelatorio(true)}
+                      title="Gerar relatório de remuneração em PDF"
+                      disabled={loading || gerandoRelatorio || vistoriasFiltradas.length === 0}
+                    >
+                      {gerandoRelatorio ? (
+                        <Spinner animation="border" size="sm" />
+                      ) : (
+                        <>
+                          <FontAwesomeIcon icon={faFilePdf} />
+                          Relatório
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="dash-summary">
+                  <div className="dash-summary__filters">
+                    <button
+                      type="button"
+                      className={`dash-btn dash-btn--ghost ${filtrosVisiveis ? 'is-active' : ''}`}
+                      onClick={() => setFiltrosVisiveis(!filtrosVisiveis)}
+                    >
+                      <FontAwesomeIcon icon={faFilter} />
+                      Filtros
+                      <FontAwesomeIcon icon={filtrosVisiveis ? faChevronUp : faChevronDown} />
+                    </button>
+                    {filtrosAtivosVistoriador > 0 && (
+                      <span className="dash-count-badge">{filtrosAtivosVistoriador}</span>
+                    )}
+                  </div>
+                  <div className="dash-metric dash-metric--mint">
+                    <span>Total de remuneração</span>
+                    <strong className="dash-metric__value">
+                      <TotalRemuneracaoVistoriadores vistorias={vistoriasFiltradas} />
+                    </strong>
+                  </div>
+                </div>
+
+                {filtrosVisiveis && (
+                  <div className="dash-filters">
+                    <div className="dash-field dash-field--search">
+                      <FontAwesomeIcon icon={faSearch} />
+                      <input
+                        type="text"
+                        placeholder="Buscar vistorias..."
+                        value={filtroTexto}
+                        onChange={(e) => setFiltroTexto(e.target.value)}
+                      />
+                    </div>
+                    <input
+                      type="date"
+                      className="dash-input"
+                      value={dataInicio}
+                      onChange={(e) => setDataInicio(e.target.value)}
+                      title="Data de início"
+                    />
+                    <input
+                      type="date"
+                      className="dash-input"
+                      value={dataFim}
+                      onChange={(e) => setDataFim(e.target.value)}
+                      title="Data final"
+                    />
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--ghost"
+                      onClick={() => {
+                        setFiltroTexto('');
+                        setDataInicio('');
+                        setDataFim('');
+                      }}
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                )}
+
+                <TabelaVistorias
+                  vistoriasFiltradas={vistoriasFiltradas}
+                  formatDate={formatDate}
+                  handleEditarVistoria={handleEditarVistoria}
+                  handleConfirmarExclusao={handleConfirmarExclusao}
+                  isVistoriadorView={true}
+                  usuarioLogado={usuarioLogado}
+                />
+              </Tab.Pane>
+            </Tab.Content>
+          </Tab.Container>
+        </section>
 
         {/* Modal Nova/Editar Vistoria */}
-        <Modal show={showNovaVistoriaModal} onHide={handleCloseNovaVistoriaModal} size="xl">
-          <Modal.Header closeButton>
-            <Modal.Title>
-              {vistoriaEditando ? 
-                (isVistoriadorEditing ? 'Editar Vistoria (Vistoriador)' : 'Editar Vistoria') : 
-                'Nova Vistoria'
-              }
-            </Modal.Title>
+        <Modal
+          show={showNovaVistoriaModal}
+          onHide={handleCloseNovaVistoriaModal}
+          size="xl"
+          className="vist-modal"
+          dialogClassName="vist-modal-dialog"
+          contentClassName="vist-modal-content"
+          centered
+          scrollable
+        >
+          <Modal.Header closeButton className="vist-modal__header">
+            <div className="vist-modal__title-wrap">
+              <div className="vist-modal__mark" aria-hidden="true">
+                <FontAwesomeIcon icon={vistoriaEditando ? faEdit : faPlus} />
+              </div>
+              <div>
+                <p className="vist-modal__kicker">Operação de campo</p>
+                <Modal.Title as="h2">
+                  {vistoriaEditando
+                    ? (isVistoriadorEditing ? 'Editar Vistoria (Vistoriador)' : 'Editar Vistoria')
+                    : 'Nova Vistoria'}
+                </Modal.Title>
+                <p className="vist-modal__lead">
+                  Preencha os dados técnicos do imóvel e confirme o lançamento.
+                </p>
+              </div>
+            </div>
           </Modal.Header>
-          <Modal.Body>
+
+          <Modal.Body className="vist-modal__body">
             {successMessage && (
-              <Alert variant="success">{successMessage}</Alert>
+              <Alert variant="success" className="vist-alert vist-alert--ok">{successMessage}</Alert>
             )}
-            
+
             {errorMessage && (
-              <Alert variant="danger">{errorMessage}</Alert>
+              <Alert variant="danger" className="vist-alert vist-alert--error">{errorMessage}</Alert>
             )}
 
             <PreencherComPrint
@@ -2286,11 +2234,15 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
               }}
               onAplicar={handleAplicarDadosDoPrint}
             />
-            
-            <Form>
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
+
+            <Form className="vist-form">
+              <section className="vist-section">
+                <header className="vist-section__head">
+                  <h3>Identificação</h3>
+                  <p>Código e data da vistoria</p>
+                </header>
+                <div className="vist-grid vist-grid--2">
+                  <Form.Group className="vist-field">
                     <Form.Label>Código</Form.Label>
                     <Form.Control
                       type="text"
@@ -2304,9 +2256,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.codigo}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
+
+                  <Form.Group className="vist-field">
                     <Form.Label>Data da Vistoria</Form.Label>
                     <Form.Control
                       type="date"
@@ -2319,12 +2270,16 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.dataVistoria}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-              </Row>
+                </div>
+              </section>
 
-              <Row>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
+              <section className="vist-section">
+                <header className="vist-section__head">
+                  <h3>Responsáveis</h3>
+                  <p>Imobiliária e profissional de campo</p>
+                </header>
+                <div className="vist-grid vist-grid--2">
+                  <Form.Group className="vist-field">
                     <Form.Label>Imobiliária</Form.Label>
                     <Form.Select
                       name="imobiliariaId"
@@ -2335,7 +2290,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       style={isVistoriadorEditing ? { cursor: 'not-allowed' } : {}}
                     >
                       <option value="">Selecione uma imobiliária</option>
-                      {imobiliarias.map(imobiliaria => (
+                      {imobiliarias.map((imobiliaria) => (
                         <option key={imobiliaria.id} value={imobiliaria.id}>
                           {imobiliaria.nome}
                         </option>
@@ -2345,9 +2300,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.imobiliariaId}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-                <Col md={6}>
-                  <Form.Group className="mb-3">
+
+                  <Form.Group className="vist-field">
                     <Form.Label>Vistoriador</Form.Label>
                     <Form.Select
                       name="vistoriadorId"
@@ -2358,7 +2312,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       style={isVistoriadorEditing ? { cursor: 'not-allowed' } : {}}
                     >
                       <option value="">Selecione um vistoriador</option>
-                      {vistoriadores.map(vistoriador => (
+                      {vistoriadores.map((vistoriador) => (
                         <option key={vistoriador.id} value={vistoriador.id}>
                           {vistoriador.nome}
                         </option>
@@ -2368,12 +2322,16 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.vistoriadorId}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-              </Row>
+                </div>
+              </section>
 
-              <Row>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
+              <section className="vist-section">
+                <header className="vist-section__head">
+                  <h3>Classificação</h3>
+                  <p>Tipologia do imóvel e da vistoria</p>
+                </header>
+                <div className="vist-grid vist-grid--3">
+                  <Form.Group className="vist-field">
                     <Form.Label>Tipo de Imóvel</Form.Label>
                     <Form.Select
                       name="tipoImovelId"
@@ -2382,7 +2340,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       isInvalid={!!vistoriaErrors.tipoImovelId}
                     >
                       <option value="">Selecione o tipo</option>
-                      {tiposImovel.map(tipo => (
+                      {tiposImovel.map((tipo) => (
                         <option key={tipo.id} value={tipo.id}>
                           {tipo.nome}
                         </option>
@@ -2392,9 +2350,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.tipoImovelId}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
+
+                  <Form.Group className="vist-field">
                     <Form.Label>Tipo de Vistoria</Form.Label>
                     <Form.Select
                       name="tipoVistoriaId"
@@ -2403,7 +2360,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       isInvalid={!!vistoriaErrors.tipoVistoriaId}
                     >
                       <option value="">Selecione o tipo</option>
-                      {tiposVistoria.map(tipo => (
+                      {tiposVistoria.map((tipo) => (
                         <option key={tipo.id} value={tipo.id}>
                           {tipo.nome}
                         </option>
@@ -2413,9 +2370,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.tipoVistoriaId}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
+
+                  <Form.Group className="vist-field">
                     <Form.Label>Tipo de Mobília</Form.Label>
                     <Form.Select
                       name="tipoMobiliaId"
@@ -2424,14 +2380,13 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       isInvalid={!!vistoriaErrors.tipoMobiliaId}
                     >
                       <option value="">Selecione o tipo</option>
-                      {tiposMobilia.map(tipo => (
+                      {tiposMobilia.map((tipo) => (
                         <option key={tipo.id} value={tipo.id}>
                           {tipo.nome}
                         </option>
                       ))}
-                      {/* Mantém tipo inativo já vinculado à vistoria em edição */}
                       {vistoriaEditando?.tipos_mobilia &&
-                        !tiposMobilia.some(t => t.id === vistoriaEditando.tipo_mobilia_id) && (
+                        !tiposMobilia.some((t) => t.id === vistoriaEditando.tipo_mobilia_id) && (
                         <option value={vistoriaEditando.tipo_mobilia_id}>
                           {vistoriaEditando.tipos_mobilia.nome} (inativo)
                         </option>
@@ -2441,12 +2396,16 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.tipoMobiliaId}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-              </Row>
+                </div>
+              </section>
 
-              <Row>
-                <Col md={8}>
-                  <Form.Group className="mb-3">
+              <section className="vist-section">
+                <header className="vist-section__head">
+                  <h3>Localização e área</h3>
+                  <p>Endereço do imóvel e metragem</p>
+                </header>
+                <div className="vist-grid vist-grid--address">
+                  <Form.Group className="vist-field vist-field--wide">
                     <Form.Label>Endereço</Form.Label>
                     <Form.Control
                       type="text"
@@ -2460,9 +2419,8 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       {vistoriaErrors.endereco}
                     </Form.Control.Feedback>
                   </Form.Group>
-                </Col>
-                <Col md={4}>
-                  <Form.Group className="mb-3">
+
+                  <Form.Group className="vist-field">
                     <Form.Label>Área do Imóvel</Form.Label>
                     <InputGroup>
                       <Form.Control
@@ -2482,13 +2440,17 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       </Form.Control.Feedback>
                     </InputGroup>
                   </Form.Group>
-                </Col>
-              </Row>
+                </div>
+              </section>
 
-                                  <Row>
-                {/* 🆕 Taxa de Deslocamento - ReadOnly para vistoriador */}
-                <Col md={isVistoriadorEditing ? 4 : 3}>
-                  <Form.Group className="mb-3">
+              <section className="vist-section">
+                <header className="vist-section__head">
+                  <h3>Condições e complementos</h3>
+                  <p>Taxas, descontos e serviços adicionais</p>
+                </header>
+
+                <div className={`vist-grid ${isVistoriadorEditing ? 'vist-grid--2' : 'vist-grid--2'}`}>
+                  <Form.Group className="vist-field">
                     <Form.Label>Taxa de Deslocamento</Form.Label>
                     <InputGroup>
                       <Form.Control
@@ -2505,17 +2467,14 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       <InputGroup.Text>créditos</InputGroup.Text>
                     </InputGroup>
                     {!isVistoriadorEditing && (
-                      <Form.Text className="text-muted">
+                      <Form.Text className="vist-hint">
                         Valor fixo adicionado ao consumo total (não multiplicado pela área)
                       </Form.Text>
                     )}
                   </Form.Group>
-                </Col>
-                
-                {/* 🆕 Desconto - Oculto para vistoriador */}
-                {!isVistoriadorEditing && (
-                  <Col md={3}>
-                    <Form.Group className="mb-3">
+
+                  {!isVistoriadorEditing && (
+                    <Form.Group className="vist-field">
                       <Form.Label>Desconto</Form.Label>
                       <InputGroup>
                         <InputGroup.Text>R$</InputGroup.Text>
@@ -2529,237 +2488,214 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                           step="0.01"
                         />
                       </InputGroup>
-                      <Form.Text className="text-muted">
+                      <Form.Text className="vist-hint">
                         Valor do desconto em reais aplicado ao valor final
                       </Form.Text>
                     </Form.Group>
-                  </Col>
-                )}
-                
-                {/* 🆕 Serviço Express - Disabled para vistoriador */}
-                <Col md={isVistoriadorEditing ? 4 : 3}>
-                  <Form.Group className="mb-3">
-                    <Form.Check
+                  )}
+                </div>
+
+                <div className="vist-toggles">
+                  <label
+                    className={`vist-toggle ${vistoriaData.isExpress ? 'is-on' : ''} ${isVistoriadorEditing ? 'is-disabled' : ''}`}
+                  >
+                    <input
                       type="checkbox"
+                      className="form-check-input"
                       name="isExpress"
                       checked={vistoriaData.isExpress}
                       onChange={handleVistoriaInputChange}
                       disabled={isVistoriadorEditing}
                       style={isVistoriadorEditing ? { cursor: 'not-allowed' } : {}}
-                      label={
-                        <span style={isVistoriadorEditing ? { color: '#6c757d', cursor: 'not-allowed' } : {}}>
-                          <FontAwesomeIcon icon={faBolt} className="text-warning me-1" />
-                          Serviço Express
-                        </span>
-                      }
                     />
-                    {!isVistoriadorEditing && (
-                      <Form.Text className="text-muted">
-                        Marque esta opção se for um serviço com atendimento prioritário
-                      </Form.Text>
-                    )}
-                  </Form.Group>
-                </Col>
+                    <span className="vist-toggle__icon vist-toggle__icon--warn">
+                      <FontAwesomeIcon icon={faBolt} />
+                    </span>
+                    <span className="vist-toggle__copy">
+                      <strong style={isVistoriadorEditing ? { color: '#6c757d' } : {}}>
+                        Serviço Express
+                      </strong>
+                      {!isVistoriadorEditing && (
+                        <small>Atendimento prioritário</small>
+                      )}
+                    </span>
+                  </label>
 
-                {/* 🆕 Filmagem - Disabled para vistoriador */}
-                <Col md={isVistoriadorEditing ? 4 : 3}>
-                  <Form.Group className="mb-3">
-                    <Form.Check
+                  <label
+                    className={`vist-toggle ${vistoriaData.isFilmagem ? 'is-on' : ''} ${isVistoriadorEditing ? 'is-disabled' : ''}`}
+                  >
+                    <input
                       type="checkbox"
+                      className="form-check-input"
                       name="isFilmagem"
                       checked={vistoriaData.isFilmagem}
                       onChange={handleVistoriaInputChange}
                       disabled={isVistoriadorEditing}
                       style={isVistoriadorEditing ? { cursor: 'not-allowed' } : {}}
-                      label={
-                        <span style={isVistoriadorEditing ? { color: '#6c757d', cursor: 'not-allowed' } : {}}>
-                          <FontAwesomeIcon icon={faCamera} className="text-info me-1" />
-                          Filmagem
-                        </span>
-                      }
                     />
-                    {!isVistoriadorEditing && (
-                      <Form.Text className="text-muted">
-                        Marque esta opção se a vistoria incluir filmagem do imóvel
-                      </Form.Text>
-                    )}
-                  </Form.Group>
-                </Col>
-              </Row>
-              
-              <Row>
-                {/* Campo Consumo - Sempre visível */}
-                <Col md={4}>
-                  <Form.Group className="mb-3">
-                    <Form.Label>Consumo</Form.Label>
-                    <InputGroup>
-                      <Form.Control
-                        type="text"
-                        value={calculateConsumo().toFixed(2)}
-                        readOnly
-                        className="text-end fw-bold"
-                        style={{ backgroundColor: '#f8f9fa' }}
-                      />
-                      <InputGroup.Text>créditos</InputGroup.Text>
-                    </InputGroup>
-                    <Form.Text className="text-muted">
-                      Cálculo automático baseado na área e parâmetros
-                    </Form.Text>
-                  </Form.Group>
-                </Col>
-              </Row>
+                    <span className="vist-toggle__icon vist-toggle__icon--info">
+                      <FontAwesomeIcon icon={faCamera} />
+                    </span>
+                    <span className="vist-toggle__copy">
+                      <strong style={isVistoriadorEditing ? { color: '#6c757d' } : {}}>
+                        Filmagem
+                      </strong>
+                      {!isVistoriadorEditing && (
+                        <small>Inclui filmagem do imóvel</small>
+                      )}
+                    </span>
+                  </label>
+                </div>
+              </section>
 
-              {/* Seção de Upload de Imagens da Trena a Laser - Apenas para edição */}
-              {vistoriaEditando && (
-                <Row>
-                  <Col md={12}>
-                    <ImageUploadTrena 
-                      imagens={imagensTrena}
-                      onImagensChange={setImagensTrena}
-                      maxImages={2}
-                    />
-                  </Col>
-                </Row>
-              )}
+              <section className="vist-section vist-section--resumo">
+                <header className="vist-section__head">
+                  <h3>Resumo do cálculo</h3>
+                  <p>Consumo e valor estimados automaticamente</p>
+                </header>
 
-              {/* Seção de Valor Monetário */}
-              {vistoriaData.imobiliariaId && valorUnitarioAtual > 0 && (
-                <Row>
-                  <Col md={12}>
-                    <Alert variant="info" className="text-center">
+                <div className="vist-resumo">
+                  <div className="vist-resumo__consumo">
+                    <span>Consumo</span>
+                    <strong>{calculateConsumo().toFixed(2)}</strong>
+                    <em>créditos</em>
+                    <small>Cálculo automático baseado na área e parâmetros</small>
+                  </div>
+
+                  {vistoriaData.imobiliariaId && valorUnitarioAtual > 0 && (
+                    <div className={`vist-resumo__valor ${isVistoriadorEditing ? 'is-mint' : ''}`}>
                       {(() => {
                         if (isVistoriadorEditing) {
-                          // 🆕 Mostrar remuneração do vistoriador
                           const valorUnitarioVistoriador = vistoriaEditando?.valor_unitario_vistoriador || 0;
                           const remuneracao = calculateConsumo() * valorUnitarioVistoriador;
-                          
+
                           return (
                             <>
-                              <h5 className="mb-1 text-success">
-                                <strong>Sua Remuneração: {new Intl.NumberFormat('pt-BR', {
+                              <span>Sua remuneração</span>
+                              <strong>
+                                {new Intl.NumberFormat('pt-BR', {
                                   style: 'currency',
                                   currency: 'BRL'
-                                }).format(remuneracao)}</strong>
-                              </h5>
-                              <div className="text-muted">
-                                <small>
-                                  {calculateConsumo().toFixed(2)} créditos × {new Intl.NumberFormat('pt-BR', {
-                                    style: 'currency',
-                                    currency: 'BRL'
-                                  }).format(valorUnitarioVistoriador)} = {new Intl.NumberFormat('pt-BR', {
-                                    style: 'currency',
-                                    currency: 'BRL'
-                                  }).format(remuneracao)}
-                                </small>
-                              </div>
-                            </>
-                          );
-                        } else {
-                          // Mostrar valor da vistoria para a imobiliária (admin)
-                          const valorBase = calculateConsumo() * valorUnitarioAtual;
-                          const desconto = parseFloat(vistoriaData.desconto) || 0;
-                          const valorFinal = Math.max(0, valorBase - desconto);
-                          
-                          return (
-                            <>
-                              <h5 className="mb-1">
-                                <strong>Valor da Vistoria: {new Intl.NumberFormat('pt-BR', {
+                                }).format(remuneracao)}
+                              </strong>
+                              <small>
+                                {calculateConsumo().toFixed(2)} créditos × {new Intl.NumberFormat('pt-BR', {
                                   style: 'currency',
                                   currency: 'BRL'
-                                }).format(valorFinal)}</strong>
-                              </h5>
-                              <div className="text-muted">
-                                <small>
-                                  {calculateConsumo().toFixed(2)} créditos × {new Intl.NumberFormat('pt-BR', {
-                                    style: 'currency',
-                                    currency: 'BRL'
-                                  }).format(valorUnitarioAtual)} = {new Intl.NumberFormat('pt-BR', {
-                                    style: 'currency',
-                                    currency: 'BRL'
-                                  }).format(valorBase)}
-                                </small>
-                                {desconto > 0 && (
-                                  <div>
-                                    <small>
-                                      Desconto aplicado: -{new Intl.NumberFormat('pt-BR', {
-                                        style: 'currency',
-                                        currency: 'BRL'
-                                      }).format(desconto)}
-                                    </small>
-                                  </div>
-                                )}
-                              </div>
+                                }).format(valorUnitarioVistoriador)}
+                              </small>
                             </>
                           );
                         }
+
+                        const valorBase = calculateConsumo() * valorUnitarioAtual;
+                        const desconto = parseFloat(vistoriaData.desconto) || 0;
+                        const valorFinal = Math.max(0, valorBase - desconto);
+
+                        return (
+                          <>
+                            <span>Valor da vistoria</span>
+                            <strong>
+                              {new Intl.NumberFormat('pt-BR', {
+                                style: 'currency',
+                                currency: 'BRL'
+                              }).format(valorFinal)}
+                            </strong>
+                            <small>
+                              {calculateConsumo().toFixed(2)} créditos × {new Intl.NumberFormat('pt-BR', {
+                                style: 'currency',
+                                currency: 'BRL'
+                              }).format(valorUnitarioAtual)} = {new Intl.NumberFormat('pt-BR', {
+                                style: 'currency',
+                                currency: 'BRL'
+                              }).format(valorBase)}
+                              {desconto > 0 && (
+                                <> · Desconto: -{new Intl.NumberFormat('pt-BR', {
+                                  style: 'currency',
+                                  currency: 'BRL'
+                                }).format(desconto)}</>
+                              )}
+                            </small>
+                          </>
+                        );
                       })()}
-                    </Alert>
-                  </Col>
-                </Row>
+                    </div>
+                  )}
+                </div>
+
+              </section>
+
+              {vistoriaEditando && (
+                <section className="vist-section">
+                  <header className="vist-section__head">
+                    <h3>Evidências de campo</h3>
+                    <p>Imagens da trena a laser</p>
+                  </header>
+                  <ImageUploadTrena
+                    imagens={imagensTrena}
+                    onImagensChange={setImagensTrena}
+                    maxImages={2}
+                  />
+                </section>
               )}
 
-              {/* 🆕 Alerta de créditos insuficientes */}
               {vistoriaData.imobiliariaId && valorUnitarioAtual > 0 && creditosDisponiveis < calculateConsumo() && !isVistoriadorEditing && (
-                <Row>
-                  <Col md={12}>
-                    <Alert variant="danger" className="text-center">
-                      <strong>⚠️ Créditos insuficientes!</strong>
+                <Alert variant="danger" className="vist-alert vist-alert--error">
+                  <strong>Créditos insuficientes!</strong>
+                  <div className="mt-2">
+                    <small>
+                      <strong>Créditos disponíveis:</strong> {creditosDisponiveis.toFixed(2)} créditos
                       <br />
-                      <div className="mt-2">
-                        <small>
-                          <strong>Créditos disponíveis:</strong> {creditosDisponiveis.toFixed(2)} créditos
-                          <br />
-                          <strong>Créditos necessários:</strong> {calculateConsumo().toFixed(2)} créditos
-                          <br />
-                          <strong>Saldo após vistoria:</strong> {(creditosDisponiveis - calculateConsumo()).toFixed(2)} créditos
-                        </small>
-                      </div>
-                      <div className="mt-2">
-                        <small className="text-muted">
-                          Esta vistoria pode ser lançada mesmo com créditos insuficientes. 
-                          O saldo da imobiliária ficará negativo.
-                        </small>
-                      </div>
-                    </Alert>
-                  </Col>
-                </Row>
+                      <strong>Créditos necessários:</strong> {calculateConsumo().toFixed(2)} créditos
+                      <br />
+                      <strong>Saldo após vistoria:</strong> {(creditosDisponiveis - calculateConsumo()).toFixed(2)} créditos
+                    </small>
+                  </div>
+                  <div className="mt-2">
+                    <small className="text-muted">
+                      Esta vistoria pode ser lançada mesmo com créditos insuficientes.
+                      O saldo da imobiliária ficará negativo.
+                    </small>
+                  </div>
+                </Alert>
               )}
 
-              {/* Alerta caso não haja vendas de crédito */}
               {vistoriaData.imobiliariaId && valorUnitarioAtual === 0 && (
-                <Row>
-                  <Col md={12}>
-                    <Alert variant="warning" className="text-center">
-                      <strong>⚠️ Atenção:</strong> Esta imobiliária ainda não possui créditos cadastrados.
-                      <br />
-                      <small>É necessário realizar uma venda de créditos antes de lançar vistorias.</small>
-                    </Alert>
-                  </Col>
-                </Row>
+                <Alert variant="warning" className="vist-alert vist-alert--warn">
+                  <strong>Atenção:</strong> Esta imobiliária ainda não possui créditos cadastrados.
+                  <br />
+                  <small>É necessário realizar uma venda de créditos antes de lançar vistorias.</small>
+                </Alert>
               )}
             </Form>
           </Modal.Body>
-          <Modal.Footer>
-            <Button variant="secondary" onClick={handleCloseNovaVistoriaModal}>
+
+          <Modal.Footer className="vist-modal__footer">
+            <button
+              type="button"
+              className="dash-btn dash-btn--ghost"
+              onClick={handleCloseNovaVistoriaModal}
+            >
               Cancelar
-            </Button>
-                            <Button 
-                  variant="primary" 
-                  onClick={handleSaveVistoria}
-                  disabled={salvandoVistoria || imobiliarias.length === 0 || vistoriadores.length === 0}
-                >
-                  {salvandoVistoria ? (
-                    <>
-                      <Spinner animation="border" size="sm" className="me-2" />
-                      Salvando...
-                    </>
-                  ) : (
-                    <>
-                      <FontAwesomeIcon icon={vistoriaEditando ? faEdit : faPlus} className="me-1" />
-                      {vistoriaEditando ? 'Atualizar Vistoria' : 'Cadastrar Vistoria'}
-                    </>
-                  )}
-                </Button>
+            </button>
+            <button
+              type="button"
+              className="dash-btn dash-btn--primary"
+              onClick={handleSaveVistoria}
+              disabled={salvandoVistoria || imobiliarias.length === 0 || vistoriadores.length === 0}
+            >
+              {salvandoVistoria ? (
+                <>
+                  <Spinner animation="border" size="sm" />
+                  Salvando...
+                </>
+              ) : (
+                <>
+                  <FontAwesomeIcon icon={vistoriaEditando ? faEdit : faPlus} />
+                  {vistoriaEditando ? 'Atualizar Vistoria' : 'Cadastrar Vistoria'}
+                </>
+              )}
+            </button>
           </Modal.Footer>
         </Modal>
 
@@ -2803,9 +2739,7 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
             </Button>
           </Modal.Footer>
         </Modal>
-
-
-      </Container>
+      </div>
     </DashboardLayout>
   );
 };
