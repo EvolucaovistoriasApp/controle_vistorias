@@ -22,9 +22,70 @@ function App() {
   const [autenticado, setAutenticado] = React.useState(false);
   const [usuarioLogado, setUsuarioLogado] = React.useState(null);
   const [carregandoAuth, setCarregandoAuth] = React.useState(false);
+  const [restaurandoSessao, setRestaurandoSessao] = React.useState(true);
+
+  // Restaurar sessão após F5 / reabrir aba
+  React.useEffect(() => {
+    let ativo = true;
+
+    const restaurarSessao = async () => {
+      try {
+        const sessaoLocal = authService.lerSessaoLocal();
+        if (!sessaoLocal) return;
+
+        // Mantém o usuário na tela enquanto valida no banco
+        setAutenticado(true);
+        setUsuarioLogado({
+          id: sessaoLocal.id,
+          username: sessaoLocal.username,
+          nome: sessaoLocal.nome,
+          tipo: sessaoLocal.tipo
+        });
+
+        const validacao = await authService.validarSessao(sessaoLocal.id);
+        if (!ativo) return;
+
+        if (validacao.success) {
+          setUsuarioLogado(validacao.user);
+          authService.salvarSessao(validacao.user);
+          setAutenticado(true);
+        } else {
+          authService.limparSessao();
+          setAutenticado(false);
+          setUsuarioLogado(null);
+        }
+      } catch (error) {
+        console.error('Erro ao restaurar sessão:', error);
+        if (ativo) {
+          // Se a rede falhar, mantém a sessão local para não expulsar o usuário
+          const sessaoLocal = authService.lerSessaoLocal();
+          if (!sessaoLocal) {
+            setAutenticado(false);
+            setUsuarioLogado(null);
+          }
+        }
+      } finally {
+        if (ativo) setRestaurandoSessao(false);
+      }
+    };
+
+    restaurarSessao();
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   // Componente para proteger rotas baseado no tipo de usuário
   const ProtectedRoute = ({ children, allowedRoles = [] }) => {
+    if (restaurandoSessao) {
+      return (
+        <div className="dash-loading" style={{ minHeight: '100vh' }}>
+          <div className="spinner-border text-primary" role="status" />
+          <p>Restaurando sessão...</p>
+        </div>
+      );
+    }
+
     if (!autenticado) {
       return <Navigate to="/" />;
     }
@@ -44,13 +105,15 @@ function App() {
       const result = await authService.login(username, senha);
       
       if (result.success) {
-        setAutenticado(true);
-        setUsuarioLogado({
+        const usuario = {
           id: result.user.id,
           username: result.user.username,
           nome: result.user.nome_completo,
           tipo: result.user.tipo_usuario
-        });
+        };
+        authService.salvarSessao(usuario);
+        setUsuarioLogado(usuario);
+        setAutenticado(true);
         return true;
       } else {
         console.error('Erro de login:', result.error);
@@ -66,9 +129,19 @@ function App() {
 
   // Função para deslogar
   const deslogar = () => {
+    authService.limparSessao();
     setAutenticado(false);
     setUsuarioLogado(null);
   };
+
+  if (restaurandoSessao) {
+    return (
+      <div className="dash-loading" style={{ minHeight: '100vh' }}>
+        <div className="spinner-border text-primary" role="status" />
+        <p>Carregando...</p>
+      </div>
+    );
+  }
 
   return (
     <Router>

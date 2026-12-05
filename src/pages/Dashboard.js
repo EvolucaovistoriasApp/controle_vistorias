@@ -1,13 +1,27 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Row, Col, Button, Table, Form, InputGroup, Modal, Alert, Spinner, Tab } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSearch, faTrash, faEdit, faBolt, faUserTie, faUsers, faCamera, faExpand, faTimes, faSync, faFilePdf, faMapMarkerAlt, faCalendarAlt, faBuilding, faFilter, faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSearch, faTrash, faEdit, faBolt, faUserTie, faUsers, faCamera, faExpand, faTimes, faSync, faFilePdf, faMapMarkerAlt, faCalendarAlt, faBuilding, faFilter, faChevronDown, faChevronUp, faWallet, faReceipt } from '@fortawesome/free-solid-svg-icons';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import DashboardLayout from '../components/DashboardLayout';
 import PreencherComPrint from '../components/PreencherComPrint';
-import { vistoriasService, imobiliariasService, vistoriadoresService, tiposService, tiposConsumoService, creditosService, migrationService, imagensVistoriaService } from '../lib/supabase';
+import { vistoriasService, imobiliariasService, vistoriadoresService, tiposService, tiposConsumoService, creditosService, migrationService, imagensVistoriaService, custosDiariosService } from '../lib/supabase';
+
+const CATEGORIAS_CUSTO = [
+  { value: 'transporte', label: 'Transporte' },
+  { value: 'alimentacao', label: 'Alimentação' },
+  { value: 'estacionamento', label: 'Estacionamento' },
+  { value: 'material', label: 'Material' },
+  { value: 'outros', label: 'Outros' }
+];
+
+const labelCategoriaCusto = (value) =>
+  CATEGORIAS_CUSTO.find((item) => item.value === value)?.label || 'Outros';
+
+const formatCurrencyBRL = (value) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
 
 // Hook para detectar se está em mobile
 const useMediaQuery = (query) => {
@@ -542,7 +556,72 @@ const TotalRemuneracaoVistoriadores = ({ vistorias }) => {
   );
 };
 
+// Total de custos do período (lançados por dia, independentes da vistoria)
+const TotalCustosPeriodo = ({ custos }) => {
+  const total = custosDiariosService.somarValores(custos);
 
+  return (
+    <span className="fw-bold fs-6">
+      {formatCurrencyBRL(total)}
+    </span>
+  );
+};
+
+// Remuneração líquida = remuneração bruta do período − custos do período
+const RemuneracaoLiquidaPeriodo = ({ vistorias, custos }) => {
+  const [liquido, setLiquido] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const calcular = async () => {
+      try {
+        setLoading(true);
+        let bruto = 0;
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        for (const vistoria of vistorias) {
+          const dataVistoria = new Date(vistoria.data_vistoria + 'T00:00:00');
+          dataVistoria.setHours(0, 0, 0, 0);
+          if (dataVistoria > hoje) continue;
+
+          let valorUnitario = 0;
+          if (vistoria.valor_unitario_vistoriador && vistoria.valor_unitario_vistoriador > 0) {
+            valorUnitario = parseFloat(vistoria.valor_unitario_vistoriador);
+          } else if (vistoria.vistoriador_id) {
+            const result = await vistoriadoresService.obterValorUnitarioCredito(vistoria.vistoriador_id);
+            if (result.success) valorUnitario = result.data;
+          }
+
+          bruto += valorUnitario * (parseFloat(vistoria.consumo_calculado) || 0);
+        }
+
+        const totalCustos = custosDiariosService.somarValores(custos);
+        setLiquido(bruto - totalCustos);
+      } catch (error) {
+        console.error('Erro ao calcular remuneração líquida:', error);
+        setLiquido(0);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    calcular();
+  }, [vistorias, custos]);
+
+  if (loading) {
+    return <Spinner animation="border" size="sm" />;
+  }
+
+  const valor = liquido || 0;
+  const tom = valor >= 0 ? 'is-positive' : 'is-negative';
+
+  return (
+    <span className={`fw-bold fs-6 dash-liquido ${tom}`}>
+      {formatCurrencyBRL(valor)}
+    </span>
+  );
+};
 
 // Componente de Card para Mobile
 const VistoriaCardMobile = ({ 
@@ -871,6 +950,22 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
   // Estados para geração de relatório
   const [gerandoRelatorio, setGerandoRelatorio] = useState(false);
 
+  // Custos diários do vistoriador (independentes da vistoria)
+  const [custosDiarios, setCustosDiarios] = useState([]);
+  const [vistoriadorLogadoId, setVistoriadorLogadoId] = useState(null);
+  const [showCustosModal, setShowCustosModal] = useState(false);
+  const [salvandoCusto, setSalvandoCusto] = useState(false);
+  const [custoEditando, setCustoEditando] = useState(null);
+  const [custoForm, setCustoForm] = useState({
+    vistoriadorId: '',
+    dataCusto: '',
+    categoria: 'transporte',
+    descricao: '',
+    valor: ''
+  });
+  const [custoErrors, setCustoErrors] = useState({});
+  const [custoFeedback, setCustoFeedback] = useState({ type: '', message: '' });
+
   // Carregamento de dados do Supabase
   useEffect(() => {
     if (usuarioLogado) {
@@ -878,6 +973,14 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
       inicializarSistemaRemuneracao(); // 🆕 Inicializar sistema de remuneração
     }
   }, [usuarioLogado]);
+
+  // Carregar custos conforme filtros de período / vistoriador
+  useEffect(() => {
+    if (!usuarioLogado) return;
+    // Vistoriador só consulta depois de resolver o próprio ID
+    if (usuarioLogado.tipo === 'vistoriador' && !vistoriadorLogadoId) return;
+    carregarCustosDiarios();
+  }, [usuarioLogado, dataInicio, dataFim, vistoriadorFiltro, vistoriadorLogadoId]);
 
   const carregarDadosReaisDoSupabase = async () => {
     try {
@@ -914,6 +1017,16 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
         setVistoriadores(vistoriadorResult.data);
       }
 
+      // Resolver ID do vistoriador logado (para custos diários)
+      if (usuarioLogado?.tipo === 'vistoriador') {
+        const vistoriadorIdResult = await custosDiariosService.obterVistoriadorIdPorUsuario(usuarioLogado.id);
+        if (vistoriadorIdResult.success) {
+          setVistoriadorLogadoId(vistoriadorIdResult.data);
+        }
+      } else {
+        setVistoriadorLogadoId(null);
+      }
+
       // Carregar tipos
       const [tiposImovelResult, tiposMobiliaResult, tiposVistoriaResult, tiposConsumoResult] = await Promise.all([
         tiposService.listarTiposImoveis(),
@@ -932,6 +1045,156 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const resolverVistoriadorIdParaCustos = () => {
+    if (usuarioLogado?.tipo === 'vistoriador') {
+      return vistoriadorLogadoId;
+    }
+    return vistoriadorFiltro || null;
+  };
+
+  const carregarCustosDiarios = async () => {
+    try {
+      const result = await custosDiariosService.listar({
+        vistoriadorId: resolverVistoriadorIdParaCustos(),
+        dataInicio: dataInicio || null,
+        dataFim: dataFim || null
+      });
+
+      if (result.success) {
+        setCustosDiarios(result.data);
+      } else {
+        console.error('Erro ao carregar custos diários:', result.error);
+        setCustosDiarios([]);
+      }
+    } catch (error) {
+      console.error('Erro ao carregar custos diários:', error);
+      setCustosDiarios([]);
+    }
+  };
+
+  const resetCustoForm = (overrides = {}) => {
+    const hojeIso = new Date().toISOString().slice(0, 10);
+    setCustoForm({
+      vistoriadorId: usuarioLogado?.tipo === 'vistoriador'
+        ? (vistoriadorLogadoId || '')
+        : (vistoriadorFiltro || ''),
+      dataCusto: hojeIso,
+      categoria: 'transporte',
+      descricao: '',
+      valor: '',
+      ...overrides
+    });
+    setCustoErrors({});
+    setCustoEditando(null);
+  };
+
+  const handleOpenCustosModal = () => {
+    resetCustoForm();
+    setCustoFeedback({ type: '', message: '' });
+    setShowCustosModal(true);
+  };
+
+  const handleCloseCustosModal = () => {
+    setShowCustosModal(false);
+    setCustoFeedback({ type: '', message: '' });
+    resetCustoForm();
+  };
+
+  const validarCustoForm = () => {
+    const errors = {};
+    const vistoriadorId = usuarioLogado?.tipo === 'vistoriador'
+      ? vistoriadorLogadoId
+      : custoForm.vistoriadorId;
+
+    if (!vistoriadorId) errors.vistoriadorId = 'Selecione o vistoriador';
+    if (!custoForm.dataCusto) errors.dataCusto = 'Informe a data do custo';
+    if (!custoForm.categoria) errors.categoria = 'Selecione a categoria';
+    if (!custoForm.descricao?.trim()) errors.descricao = 'Descreva o custo (ex.: Uber, passagem)';
+    const valorNum = parseFloat(custoForm.valor);
+    if (!custoForm.valor || Number.isNaN(valorNum) || valorNum <= 0) {
+      errors.valor = 'Informe um valor maior que zero';
+    }
+
+    setCustoErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSalvarCusto = async (e) => {
+    e.preventDefault();
+    if (!validarCustoForm()) return;
+
+    try {
+      setSalvandoCusto(true);
+      setCustoFeedback({ type: '', message: '' });
+
+      const payload = {
+        vistoriadorId: usuarioLogado?.tipo === 'vistoriador'
+          ? vistoriadorLogadoId
+          : custoForm.vistoriadorId,
+        dataCusto: custoForm.dataCusto,
+        categoria: custoForm.categoria,
+        descricao: custoForm.descricao.trim(),
+        valor: custoForm.valor
+      };
+
+      const result = custoEditando
+        ? await custosDiariosService.atualizar(custoEditando.id, payload)
+        : await custosDiariosService.criar(payload);
+
+      if (!result.success) {
+        setCustoFeedback({ type: 'danger', message: result.error || 'Não foi possível salvar o custo' });
+        return;
+      }
+
+      setCustoFeedback({
+        type: 'success',
+        message: custoEditando ? 'Custo atualizado com sucesso.' : 'Custo do dia registrado com sucesso.'
+      });
+      resetCustoForm({
+        vistoriadorId: payload.vistoriadorId,
+        dataCusto: payload.dataCusto
+      });
+      await carregarCustosDiarios();
+    } catch (error) {
+      console.error('Erro ao salvar custo:', error);
+      setCustoFeedback({ type: 'danger', message: 'Erro interno ao salvar o custo' });
+    } finally {
+      setSalvandoCusto(false);
+    }
+  };
+
+  const handleEditarCusto = (custo) => {
+    setCustoEditando(custo);
+    setCustoForm({
+      vistoriadorId: custo.vistoriador_id,
+      dataCusto: custo.data_custo,
+      categoria: custo.categoria || 'transporte',
+      descricao: custo.descricao || '',
+      valor: String(custo.valor ?? '')
+    });
+    setCustoErrors({});
+    setCustoFeedback({ type: '', message: '' });
+  };
+
+  const handleExcluirCusto = async (custo) => {
+    if (!window.confirm(`Excluir o custo "${custo.descricao}" de ${formatCurrencyBRL(custo.valor)}?`)) {
+      return;
+    }
+
+    const result = await custosDiariosService.excluir(custo.id);
+    if (!result.success) {
+      setCustoFeedback({ type: 'danger', message: result.error || 'Não foi possível excluir o custo' });
+      return;
+    }
+
+    if (custoEditando?.id === custo.id) {
+      resetCustoForm({ vistoriadorId: custo.vistoriador_id });
+    }
+
+    setCustoFeedback({ type: 'success', message: 'Custo excluído.' });
+    await carregarCustosDiarios();
   };
 
   // Função para inicializar sistema de remuneração (executar apenas uma vez)
@@ -2086,9 +2349,18 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
               <Tab.Pane eventKey="vistoriador">
                 <div className="dash-toolbar">
                   <p className="dash-toolbar__hint">
-                    Suas vistorias — edição permitida
+                    Suas vistorias — edição permitida. Custos são lançados por dia, não por vistoria.
                   </p>
                   <div className="dash-toolbar__actions">
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--ghost"
+                      onClick={handleOpenCustosModal}
+                      title="Registrar custos do dia (Uber, passagem, etc.)"
+                    >
+                      <FontAwesomeIcon icon={faWallet} />
+                      Custos do dia
+                    </button>
                     <button
                       type="button"
                       className="dash-btn dash-btn--ghost"
@@ -2123,11 +2395,28 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                       <span className="dash-count-badge">{filtrosAtivosVistoriador}</span>
                     )}
                   </div>
-                  <div className="dash-metric dash-metric--mint">
-                    <span>Total de remuneração</span>
-                    <strong className="dash-metric__value">
-                      <TotalRemuneracaoVistoriadores vistorias={vistoriasFiltradas} />
-                    </strong>
+                  <div className="dash-metrics-row">
+                    <div className="dash-metric dash-metric--mint">
+                      <span>Total de remuneração</span>
+                      <strong className="dash-metric__value">
+                        <TotalRemuneracaoVistoriadores vistorias={vistoriasFiltradas} />
+                      </strong>
+                    </div>
+                    <div className="dash-metric dash-metric--cost">
+                      <span>Custos do período</span>
+                      <strong className="dash-metric__value">
+                        <TotalCustosPeriodo custos={custosDiarios} />
+                      </strong>
+                    </div>
+                    <div className="dash-metric dash-metric--liquid">
+                      <span>Remuneração líquida</span>
+                      <strong className="dash-metric__value">
+                        <RemuneracaoLiquidaPeriodo
+                          vistorias={vistoriasFiltradas}
+                          custos={custosDiarios}
+                        />
+                      </strong>
+                    </div>
                   </div>
                 </div>
 
@@ -2737,6 +3026,230 @@ const Dashboard = ({ deslogar, usuarioLogado }) => {
                 </>
               )}
             </Button>
+          </Modal.Footer>
+        </Modal>
+
+        {/* Modal de Custos Diários — separado dos modais de vistoria */}
+        <Modal
+          show={showCustosModal}
+          onHide={handleCloseCustosModal}
+          size="lg"
+          className="custo-modal"
+          dialogClassName="custo-modal-dialog"
+          contentClassName="custo-modal-content"
+          centered
+          scrollable
+        >
+          <Modal.Header closeButton className="custo-modal__header">
+            <div className="custo-modal__title-wrap">
+              <div className="custo-modal__mark" aria-hidden="true">
+                <FontAwesomeIcon icon={faReceipt} />
+              </div>
+              <div>
+                <p className="custo-modal__kicker">Controle financeiro de campo</p>
+                <Modal.Title>
+                  {custoEditando ? 'Editar custo do dia' : 'Custos do dia'}
+                </Modal.Title>
+                <p className="custo-modal__lead">
+                  Lance despesas por data (Uber, passagem, estacionamento). Um único custo cobre todas as vistorias daquele dia — sem rateio manual.
+                </p>
+              </div>
+            </div>
+          </Modal.Header>
+
+          <Modal.Body className="custo-modal__body">
+            {custoFeedback.message && (
+              <Alert
+                variant={custoFeedback.type === 'success' ? 'success' : 'danger'}
+                onClose={() => setCustoFeedback({ type: '', message: '' })}
+                dismissible
+              >
+                {custoFeedback.message}
+              </Alert>
+            )}
+
+            <form id="form-custo-diario" onSubmit={handleSalvarCusto} className="custo-form">
+              <div className="custo-form__grid">
+                {usuarioLogado?.tipo === 'admin' && (
+                  <Form.Group className="custo-field">
+                    <Form.Label>Vistoriador</Form.Label>
+                    <Form.Select
+                      value={custoForm.vistoriadorId}
+                      onChange={(e) => setCustoForm((prev) => ({ ...prev, vistoriadorId: e.target.value }))}
+                      isInvalid={!!custoErrors.vistoriadorId}
+                      disabled={!!custoEditando}
+                    >
+                      <option value="">Selecione...</option>
+                      {vistoriadores.map((v) => (
+                        <option key={v.id} value={v.id}>{v.nome}</option>
+                      ))}
+                    </Form.Select>
+                    <Form.Control.Feedback type="invalid">
+                      {custoErrors.vistoriadorId}
+                    </Form.Control.Feedback>
+                  </Form.Group>
+                )}
+
+                <Form.Group className="custo-field">
+                  <Form.Label>Data do custo</Form.Label>
+                  <Form.Control
+                    type="date"
+                    value={custoForm.dataCusto}
+                    onChange={(e) => setCustoForm((prev) => ({ ...prev, dataCusto: e.target.value }))}
+                    isInvalid={!!custoErrors.dataCusto}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {custoErrors.dataCusto}
+                  </Form.Control.Feedback>
+                </Form.Group>
+
+                <Form.Group className="custo-field">
+                  <Form.Label>Categoria</Form.Label>
+                  <Form.Select
+                    value={custoForm.categoria}
+                    onChange={(e) => setCustoForm((prev) => ({ ...prev, categoria: e.target.value }))}
+                    isInvalid={!!custoErrors.categoria}
+                  >
+                    {CATEGORIAS_CUSTO.map((cat) => (
+                      <option key={cat.value} value={cat.value}>{cat.label}</option>
+                    ))}
+                  </Form.Select>
+                  <Form.Control.Feedback type="invalid">
+                    {custoErrors.categoria}
+                  </Form.Control.Feedback>
+                </Form.Group>
+
+                <Form.Group className="custo-field">
+                  <Form.Label>Valor</Form.Label>
+                  <InputGroup>
+                    <InputGroup.Text>R$</InputGroup.Text>
+                    <Form.Control
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder="0,00"
+                      value={custoForm.valor}
+                      onChange={(e) => setCustoForm((prev) => ({ ...prev, valor: e.target.value }))}
+                      isInvalid={!!custoErrors.valor}
+                    />
+                    <Form.Control.Feedback type="invalid">
+                      {custoErrors.valor}
+                    </Form.Control.Feedback>
+                  </InputGroup>
+                </Form.Group>
+
+                <Form.Group className="custo-field custo-field--wide">
+                  <Form.Label>Descrição</Form.Label>
+                  <Form.Control
+                    type="text"
+                    placeholder="Ex.: Uber ida e volta — região norte"
+                    value={custoForm.descricao}
+                    onChange={(e) => setCustoForm((prev) => ({ ...prev, descricao: e.target.value }))}
+                    isInvalid={!!custoErrors.descricao}
+                  />
+                  <Form.Control.Feedback type="invalid">
+                    {custoErrors.descricao}
+                  </Form.Control.Feedback>
+                </Form.Group>
+              </div>
+
+              <div className="custo-form__actions">
+                {custoEditando && (
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--ghost"
+                    onClick={() => resetCustoForm({
+                      vistoriadorId: custoForm.vistoriadorId,
+                      dataCusto: custoForm.dataCusto
+                    })}
+                  >
+                    Cancelar edição
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="dash-btn dash-btn--primary"
+                  disabled={salvandoCusto}
+                >
+                  {salvandoCusto ? (
+                    <>
+                      <Spinner animation="border" size="sm" />
+                      Salvando...
+                    </>
+                  ) : (
+                    <>
+                      <FontAwesomeIcon icon={custoEditando ? faEdit : faPlus} />
+                      {custoEditando ? 'Atualizar custo' : 'Adicionar custo'}
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+
+            <section className="custo-list">
+              <header className="custo-list__head">
+                <div>
+                  <h3>Lançamentos do período</h3>
+                  <p>
+                    {dataInicio || dataFim
+                      ? 'Respeitam o filtro de datas do painel.'
+                      : 'Todos os custos ativos. Use o filtro de datas no painel para isolar um período.'}
+                  </p>
+                </div>
+                <strong>{formatCurrencyBRL(custosDiariosService.somarValores(custosDiarios))}</strong>
+              </header>
+
+              {custosDiarios.length === 0 ? (
+                <div className="custo-list__empty">
+                  <FontAwesomeIcon icon={faWallet} />
+                  <p>Nenhum custo lançado neste período.</p>
+                </div>
+              ) : (
+                <ul className="custo-list__items">
+                  {custosDiarios.map((custo) => (
+                    <li key={custo.id} className="custo-item">
+                      <div className="custo-item__main">
+                        <span className="custo-item__cat">{labelCategoriaCusto(custo.categoria)}</span>
+                        <strong className="custo-item__desc">{custo.descricao}</strong>
+                        <span className="custo-item__meta">
+                          {formatDate(custo.data_custo)}
+                          {usuarioLogado?.tipo === 'admin' && custo.vistoriadores?.nome
+                            ? ` · ${custo.vistoriadores.nome}`
+                            : ''}
+                        </span>
+                      </div>
+                      <div className="custo-item__side">
+                        <strong>{formatCurrencyBRL(custo.valor)}</strong>
+                        <div className="custo-item__actions">
+                          <button
+                            type="button"
+                            className="dash-btn dash-btn--ghost"
+                            title="Editar"
+                            onClick={() => handleEditarCusto(custo)}
+                          >
+                            <FontAwesomeIcon icon={faEdit} />
+                          </button>
+                          <button
+                            type="button"
+                            className="dash-btn dash-btn--danger-ghost"
+                            title="Excluir"
+                            onClick={() => handleExcluirCusto(custo)}
+                          >
+                            <FontAwesomeIcon icon={faTrash} />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </Modal.Body>
+
+          <Modal.Footer className="custo-modal__footer">
+            <button type="button" className="dash-btn dash-btn--ghost" onClick={handleCloseCustosModal}>
+              Fechar
+            </button>
           </Modal.Footer>
         </Modal>
       </div>

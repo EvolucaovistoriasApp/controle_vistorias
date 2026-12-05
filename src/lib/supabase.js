@@ -5,6 +5,8 @@ const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYm
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey)
 
+const AUTH_STORAGE_KEY = 'acompanhamento_vist_sessao'
+
 // Serviços de autenticação
 export const authService = {
   // Login do usuário
@@ -27,6 +29,71 @@ export const authService = {
     } catch (error) {
       console.error('Erro no login:', error)
       return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
+  // Persistir sessão local (sobrevive ao F5)
+  salvarSessao(usuario) {
+    try {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
+        id: usuario.id,
+        username: usuario.username,
+        nome: usuario.nome,
+        tipo: usuario.tipo,
+        savedAt: Date.now()
+      }))
+    } catch (error) {
+      console.error('Erro ao salvar sessão local:', error)
+    }
+  },
+
+  lerSessaoLocal() {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY)
+      if (!raw) return null
+      const sessao = JSON.parse(raw)
+      if (!sessao?.id || !sessao?.tipo) return null
+      return sessao
+    } catch (error) {
+      console.error('Erro ao ler sessão local:', error)
+      return null
+    }
+  },
+
+  limparSessao() {
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY)
+    } catch (error) {
+      console.error('Erro ao limpar sessão local:', error)
+    }
+  },
+
+  // Valida se o usuário da sessão ainda existe e está ativo
+  async validarSessao(userId) {
+    try {
+      const { data, error } = await supabase
+        .from('usuarios')
+        .select('id, username, nome_completo, tipo_usuario, ativo')
+        .eq('id', userId)
+        .eq('ativo', true)
+        .single()
+
+      if (error || !data) {
+        return { success: false, error: 'Sessão inválida' }
+      }
+
+      return {
+        success: true,
+        user: {
+          id: data.id,
+          username: data.username,
+          nome: data.nome_completo,
+          tipo: data.tipo_usuario
+        }
+      }
+    } catch (error) {
+      console.error('Erro ao validar sessão:', error)
+      return { success: false, error: 'Erro ao validar sessão' }
     }
   },
 
@@ -1763,6 +1830,152 @@ export const imagensVistoriaService = {
     }
   }
 };
+
+// Custos operacionais do vistoriador lançados por DIA (não por vistoria)
+export const custosDiariosService = {
+  async obterVistoriadorIdPorUsuario(usuarioId) {
+    try {
+      const { data, error } = await supabase
+        .from('vistoriadores')
+        .select('id')
+        .eq('usuario_id', usuarioId)
+        .single()
+
+      if (error) {
+        console.error('Erro ao resolver vistoriador do usuário:', error)
+        return { success: false, error: 'Vistoriador não encontrado para este usuário' }
+      }
+
+      return { success: true, data: data.id }
+    } catch (error) {
+      console.error('Erro ao resolver vistoriador do usuário:', error)
+      return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
+  async listar({ vistoriadorId = null, dataInicio = null, dataFim = null } = {}) {
+    try {
+      let query = supabase
+        .from('custos_diarios_vistoriador')
+        .select(`
+          *,
+          vistoriadores:vistoriador_id(id, nome)
+        `)
+        .eq('ativo', true)
+        .order('data_custo', { ascending: false })
+        .order('created_at', { ascending: false })
+
+      if (vistoriadorId) {
+        query = query.eq('vistoriador_id', vistoriadorId)
+      }
+
+      if (dataInicio) {
+        query = query.gte('data_custo', dataInicio)
+      }
+
+      if (dataFim) {
+        query = query.lte('data_custo', dataFim)
+      }
+
+      const { data, error } = await query
+
+      if (error) {
+        console.error('Erro ao listar custos diários:', error)
+        return { success: false, error: 'Erro ao listar custos diários' }
+      }
+
+      return { success: true, data: data || [] }
+    } catch (error) {
+      console.error('Erro ao listar custos diários:', error)
+      return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
+  async criar({ vistoriadorId, dataCusto, categoria, descricao, valor }) {
+    try {
+      const { data, error } = await supabase
+        .from('custos_diarios_vistoriador')
+        .insert({
+          vistoriador_id: vistoriadorId,
+          data_custo: dataCusto,
+          categoria: categoria || 'transporte',
+          descricao: (descricao || '').trim(),
+          valor: parseFloat(valor)
+        })
+        .select(`
+          *,
+          vistoriadores:vistoriador_id(id, nome)
+        `)
+        .single()
+
+      if (error) {
+        console.error('Erro ao criar custo diário:', error)
+        return { success: false, error: 'Erro ao registrar custo' }
+      }
+
+      return { success: true, data }
+    } catch (error) {
+      console.error('Erro ao criar custo diário:', error)
+      return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
+  async atualizar(id, { dataCusto, categoria, descricao, valor }) {
+    try {
+      const { data, error } = await supabase
+        .from('custos_diarios_vistoriador')
+        .update({
+          data_custo: dataCusto,
+          categoria: categoria || 'transporte',
+          descricao: (descricao || '').trim(),
+          valor: parseFloat(valor),
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id)
+        .select(`
+          *,
+          vistoriadores:vistoriador_id(id, nome)
+        `)
+        .single()
+
+      if (error) {
+        console.error('Erro ao atualizar custo diário:', error)
+        return { success: false, error: 'Erro ao atualizar custo' }
+      }
+
+      return { success: true, data }
+    } catch (error) {
+      console.error('Erro ao atualizar custo diário:', error)
+      return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
+  async excluir(id) {
+    try {
+      const { error } = await supabase
+        .from('custos_diarios_vistoriador')
+        .update({
+          ativo: false,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id)
+
+      if (error) {
+        console.error('Erro ao excluir custo diário:', error)
+        return { success: false, error: 'Erro ao excluir custo' }
+      }
+
+      return { success: true }
+    } catch (error) {
+      console.error('Erro ao excluir custo diário:', error)
+      return { success: false, error: 'Erro interno do servidor' }
+    }
+  },
+
+  somarValores(custos = []) {
+    return custos.reduce((total, custo) => total + (parseFloat(custo.valor) || 0), 0)
+  }
+}
 
 export const migrationService = {
   // 🆕 Migração específica para adicionar colunas do sistema de remuneração
