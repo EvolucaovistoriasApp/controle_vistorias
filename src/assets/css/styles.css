@@ -1895,6 +1895,422 @@ html {
     transition: none !important;
   }
 }
+/* ===== Imobiliárias ===== */
+.imob-page {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  animation: dash-rise 0.45s ease both;
+}
+
+.imob-hero {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 28px);
+  border-radius: calc(var(--app-radius) + 2px);
+  color: #f4fbfa;
+  background:
+    linear-gradient(135deg, rgba(18, 56, 67, 0.95) 0%, rgba(15, 47, 56, 0.9) 55%, rgba(31, 122, 140, 0.78) 100%);
+  box-shadow: 0 18px 40px rgba(11, 42, 50, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.imob-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse at 80% 20%, black 10%, transparent 70%);
+  pointer-events: none;
+}
+
+.imob-hero__copy,
+.imob-hero__stats {
+  position: relative;
+  z-index: 1;
+}
+
+.imob-kicker {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7fd4c5;
+}
+
+.imob-hero h2 {
+  margin: 0 0 8px;
+  font-family: var(--auth-display);
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.imob-hero__lead {
+  margin: 0;
+  max-width: 48ch;
+  color: rgba(244, 251, 250, 0.78);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.imob-hero__stats {
+  display: flex;
+  gap: 10px;
+}
+
+.imob-stat {
+  min-width: 108px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: grid;
+  gap: 4px;
+  align-content: center;
+}
+
+.imob-stat span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(244, 251, 250, 0.62);
+}
+
+.imob-stat strong {
+  font-family: var(--auth-display);
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.imob-alert {
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.imob-alert--error {
+  background: #fdecee;
+  color: #9b1c2e;
+}
+
+.imob-alert--ok {
+  background: #e8f7f0;
+  color: #1b7a5a;
+}
+
+.imob-panel {
+  background: #fff;
+  border: 1px solid var(--app-border);
+  border-radius: calc(var(--app-radius) + 2px);
+  box-shadow: var(--app-shadow);
+  padding: clamp(14px, 2vw, 20px);
+}
+
+.imob-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.imob-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--app-ink-soft);
+}
+
+.imob-empty__icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  background: var(--app-surface-soft);
+  color: var(--app-accent);
+  font-size: 1.4rem;
+}
+
+.imob-empty h3 {
+  margin: 0 0 6px;
+  font-family: var(--auth-display);
+  color: var(--app-ink);
+}
+
+.imob-empty p {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.imob-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+}
+
+.imob-table {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.imob-table thead th {
+  background: #0f2f38;
+  color: #f4fbfa;
+  font-weight: 600;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 0;
+  padding: 12px 10px;
+  white-space: nowrap;
+}
+
+.imob-table tbody td {
+  padding: 12px 10px;
+  vertical-align: middle;
+  border-color: rgba(15, 42, 51, 0.06);
+  background: #fff;
+}
+
+.imob-table__row {
+  cursor: pointer;
+}
+
+.imob-table tbody tr:hover td {
+  background: #f5fafb;
+}
+
+.imob-table__muted {
+  color: #5a737c;
+  max-width: 280px;
+}
+
+.imob-table--consumo {
+  min-width: 920px;
+}
+
+.imob-table tfoot td {
+  background: #f3f7f8;
+  font-weight: 700;
+  border-top: 1px solid var(--app-border);
+  padding: 12px 10px;
+}
+
+.imob-credit-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.imob-credit-badge.is-ok {
+  background: #e8f7f0;
+  color: #1b7a5a;
+}
+
+.imob-credit-badge.is-warn {
+  background: #fff4da;
+  color: #8a5a00;
+}
+
+.imob-credit-badge.is-danger {
+  background: #fdecee;
+  color: #9b1c2e;
+}
+
+.imob-credit-badge.is-dark {
+  background: #0f2f38;
+  color: #f4fbfa;
+}
+
+.imob-cards {
+  display: grid;
+  gap: 12px;
+}
+
+.imob-card {
+  background: #fff;
+  border: 1px solid var(--app-border);
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 8px 22px rgba(11, 42, 50, 0.05);
+  border-left: 4px solid var(--app-accent);
+  cursor: pointer;
+}
+
+.imob-card__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.imob-card__head strong {
+  display: block;
+  font-family: var(--auth-display);
+  color: var(--app-accent-deep);
+  margin-bottom: 4px;
+}
+
+.imob-card__head span {
+  color: var(--app-ink-soft);
+  font-size: 0.84rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.imob-card__meta {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.imob-card__meta > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: #2d4a53;
+}
+
+.imob-card__meta svg {
+  margin-top: 3px;
+  color: #7a939c;
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.imob-card__actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.imob-card__actions .dash-btn {
+  flex: 1;
+}
+
+.imob-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 180px));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.imob-field .form-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--app-ink);
+}
+
+.imob-field .form-select {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid var(--app-border);
+}
+
+.imob-detail-card {
+  background: var(--app-surface-soft);
+  border-radius: 14px !important;
+}
+
+.imob-credit-info {
+  border-radius: 14px;
+  border: 0;
+  background: #eef6f8;
+  color: var(--app-accent-deep);
+}
+
+.imob-modal-divider {
+  margin: 8px 0 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--app-border);
+}
+
+.imob-modal-divider h4 {
+  margin: 0;
+  font-family: var(--auth-display);
+  font-size: 0.95rem;
+  color: var(--app-ink);
+}
+
+.imob-modal-divider p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--app-ink-soft);
+}
+
+.imob-desktop-only {
+  display: block;
+}
+
+.imob-mobile-only {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .imob-hero {
+    flex-direction: column;
+    padding: 18px 16px;
+  }
+
+  .imob-hero__stats {
+    width: 100%;
+  }
+
+  .imob-stat {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .imob-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .imob-toolbar .dash-tabs,
+  .imob-toolbar .dash-btn {
+    width: 100%;
+  }
+
+  .imob-desktop-only {
+    display: none !important;
+  }
+
+  .imob-mobile-only {
+    display: grid;
+  }
+
+  .imob-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .imob-field .form-select {
+    font-size: 16px;
+  }
+}
+
 /* ===== Orçamento ===== */
 .orc-page {
   display: grid;

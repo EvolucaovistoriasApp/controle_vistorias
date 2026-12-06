@@ -1,7 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Table, Modal, Form, Alert, InputGroup, Spinner, Nav, Tab } from 'react-bootstrap';
+import { Row, Col, Card, Button, Table, Modal, Form, Alert, InputGroup, Spinner, Tab } from 'react-bootstrap';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faEdit, faEye, faCreditCard, faTrash, faEyeSlash, faUser } from '@fortawesome/free-solid-svg-icons';
+import {
+  faPlus,
+  faEdit,
+  faEye,
+  faCreditCard,
+  faTrash,
+  faEyeSlash,
+  faUser,
+  faBuilding,
+  faChartPie,
+  faPhone,
+  faMapMarkerAlt
+} from '@fortawesome/free-solid-svg-icons';
 import DashboardLayout from '../components/DashboardLayout';
 import { imobiliariasService, creditosService, vistoriasService, supabase } from '../lib/supabase';
 
@@ -13,7 +25,6 @@ const CreditosBadge = ({ imobiliariaId }) => {
   useEffect(() => {
     const carregarCreditos = async () => {
       try {
-        // A função obterResumoCreditos já faz sincronização automática
         const result = await creditosService.obterResumoCreditos(imobiliariaId);
         if (result.success) {
           setCreditos(result.data.creditosDisponiveis);
@@ -32,13 +43,14 @@ const CreditosBadge = ({ imobiliariaId }) => {
     return <Spinner animation="border" size="sm" />;
   }
 
+  const tone =
+    creditos < 0 ? 'is-dark' :
+    creditos > 10 ? 'is-ok' :
+    creditos > 5 ? 'is-warn' :
+    'is-danger';
+
   return (
-    <span className={`badge ${
-      creditos < 0 ? 'bg-dark text-light' : 
-      creditos > 10 ? 'bg-success' : 
-      creditos > 5 ? 'bg-warning' : 
-      'bg-danger'
-    }`}>
+    <span className={`imob-credit-badge ${tone}`}>
       {creditos.toFixed(2)}
     </span>
   );
@@ -814,163 +826,248 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
 
   return (
     <DashboardLayout deslogar={deslogar} usuarioLogado={usuarioLogado}>
-      <Container fluid className="py-4">
-        <Card>
-          <Card.Header className="d-flex justify-content-between align-items-center bg-primary text-white">
-            <h5 className="mb-0">Gestão de Imobiliárias</h5>
-            {usuarioLogado?.tipo === 'admin' && activeTab === 'imobiliarias' && (
-              <Button variant="light" size="sm" onClick={handleShowModal}>
-                <FontAwesomeIcon icon={faPlus} /> Nova Imobiliária
-              </Button>
-            )}
-          </Card.Header>
-          <Card.Body>
-            {error && (
-              <Alert variant="danger" className="mb-3">
-                {error}
-              </Alert>
-            )}
-            {successMessage && (
-              <Alert variant="success" className="mb-3">
-                {successMessage}
-              </Alert>
-            )}
+      <div className="imob-page">
+        <section className="imob-hero">
+          <div className="imob-hero__copy">
+            <p className="imob-kicker">Rede de parceiros</p>
+            <h2>Gestão de imobiliárias</h2>
+            <p className="imob-hero__lead">
+              Cadastre parceiros, acompanhe créditos e monitore o consumo das operações de campo.
+            </p>
+          </div>
+          <div className="imob-hero__stats">
+            <div className="imob-stat">
+              <span>Parceiros</span>
+              <strong>{imobiliarias.length}</strong>
+            </div>
+            <div className="imob-stat">
+              <span>Visão</span>
+              <strong>{activeTab === 'consumos' ? 'Consumo' : 'Cadastro'}</strong>
+            </div>
+          </div>
+        </section>
 
-            <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k)}>
-              <Nav variant="tabs" className="mb-3">
-                <Nav.Item>
-                  <Nav.Link eventKey="imobiliarias">Imobiliárias</Nav.Link>
-                </Nav.Item>
-                <Nav.Item>
-                  <Nav.Link eventKey="consumos">Consumos</Nav.Link>
-                </Nav.Item>
-              </Nav>
+        {error && (
+          <div className="imob-alert imob-alert--error" role="alert">{error}</div>
+        )}
+        {successMessage && (
+          <div className="imob-alert imob-alert--ok" role="status">{successMessage}</div>
+        )}
 
-              <Tab.Content>
-                {/* Aba Imobiliárias */}
-                <Tab.Pane eventKey="imobiliarias">
-                  {loading ? (
-                    <div className="text-center py-5">
-                      <Spinner animation="border" role="status" variant="primary">
-                        <span className="visually-hidden">Carregando...</span>
-                      </Spinner>
-                      <p className="mt-2">Carregando imobiliárias...</p>
+        <section className="imob-panel">
+          <Tab.Container activeKey={activeTab} onSelect={(k) => setActiveTab(k)}>
+            <div className="imob-toolbar">
+              <div className="dash-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'imobiliarias'}
+                  className={`dash-tab ${activeTab === 'imobiliarias' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('imobiliarias')}
+                >
+                  <FontAwesomeIcon icon={faBuilding} />
+                  <span>Imobiliárias</span>
+                  <em>{imobiliarias.length}</em>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'consumos'}
+                  className={`dash-tab ${activeTab === 'consumos' ? 'is-active' : ''}`}
+                  onClick={() => setActiveTab('consumos')}
+                >
+                  <FontAwesomeIcon icon={faChartPie} />
+                  <span>Consumos</span>
+                </button>
+              </div>
+
+              {usuarioLogado?.tipo === 'admin' && activeTab === 'imobiliarias' && (
+                <button type="button" className="dash-btn dash-btn--primary" onClick={handleShowModal}>
+                  <FontAwesomeIcon icon={faPlus} />
+                  Nova Imobiliária
+                </button>
+              )}
+            </div>
+
+            <Tab.Content>
+              <Tab.Pane eventKey="imobiliarias">
+                {loading ? (
+                  <div className="dash-loading">
+                    <Spinner animation="border" />
+                    <p>Carregando imobiliárias...</p>
+                  </div>
+                ) : imobiliarias.length === 0 ? (
+                  <div className="imob-empty">
+                    <div className="imob-empty__icon">
+                      <FontAwesomeIcon icon={faBuilding} />
                     </div>
-                  ) : imobiliarias.length === 0 ? (
-                    <Alert variant="info">
-                      Nenhuma imobiliária cadastrada. Clique em "Nova Imobiliária" para adicionar.
-                    </Alert>
-                  ) : (
-                    <Table responsive hover>
-                      <thead>
-                        <tr>
-                          <th>Nome</th>
-                          <th>Endereço</th>
-                          <th>Contato</th>
-                          <th>Telefone</th>
-                          <th>Créditos Disponíveis</th>
-                          <th>Ações</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {imobiliarias.map((imobiliaria, index) => (
-                          <tr key={imobiliaria.id} onClick={() => handleShowViewModal(imobiliaria)} style={{ cursor: 'pointer' }}>
-                            <td><strong>{imobiliaria.nome}</strong></td>
-                            <td>{imobiliaria.endereco}</td>
-                            <td>{imobiliaria.contato}</td>
-                            <td>{imobiliaria.telefone}</td>
-                            <td>
-                              <CreditosBadge imobiliariaId={imobiliaria.id} />
-                            </td>
-                            <td>
-                              <Button 
-                                variant="outline-primary" 
-                                size="sm" 
-                                className="me-2"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleShowViewModal(imobiliaria);
-                                }}
-                              >
-                                <FontAwesomeIcon icon={faEye} />
-                              </Button>
-                              {usuarioLogado?.tipo === 'admin' && (
-                                <Button 
-                                  variant="outline-secondary" 
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleShowEditModal(imobiliaria);
-                                  }}
-                                >
-                                  <FontAwesomeIcon icon={faEdit} />
-                                </Button>
-                              )}
-                            </td>
+                    <h3>Nenhuma imobiliária cadastrada</h3>
+                    <p>Clique em “Nova Imobiliária” para adicionar o primeiro parceiro.</p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="imob-table-wrap imob-desktop-only">
+                      <Table hover className="imob-table mb-0">
+                        <thead>
+                          <tr>
+                            <th>Nome</th>
+                            <th>Endereço</th>
+                            <th>Contato</th>
+                            <th>Telefone</th>
+                            <th>Créditos</th>
+                            <th>Ações</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </Table>
-                  )}
-                </Tab.Pane>
-
-                {/* Aba Consumos */}
-                <Tab.Pane eventKey="consumos">
-                  {/* Filtros */}
-                  <Row className="mb-3">
-                    <Col md={3}>
-                      <Form.Label>Ano:</Form.Label>
-                      <Form.Select
-                        value={anoFilter}
-                        onChange={(e) => setAnoFilter(e.target.value)}
-                      >
-                        <option value="">Todos os anos</option>
-                        {Array.from({length: 10}, (_, i) => new Date().getFullYear() - i).map(year => (
-                          <option key={year} value={year}>{year}</option>
-                        ))}
-                      </Form.Select>
-                    </Col>
-                    <Col md={3}>
-                      <Form.Label>Mês:</Form.Label>
-                      <Form.Select
-                        value={mesFilter}
-                        onChange={(e) => setMesFilter(e.target.value)}
-                      >
-                        <option value="">Todos os meses</option>
-                        <option value="1">Janeiro</option>
-                        <option value="2">Fevereiro</option>
-                        <option value="3">Março</option>
-                        <option value="4">Abril</option>
-                        <option value="5">Maio</option>
-                        <option value="6">Junho</option>
-                        <option value="7">Julho</option>
-                        <option value="8">Agosto</option>
-                        <option value="9">Setembro</option>
-                        <option value="10">Outubro</option>
-                        <option value="11">Novembro</option>
-                        <option value="12">Dezembro</option>
-                      </Form.Select>
-                    </Col>
-                  </Row>
-
-                  {/* Tabela de Consumos */}
-                  {loadingConsumo ? (
-                    <div className="text-center py-5">
-                      <Spinner animation="border" role="status" variant="primary">
-                        <span className="visually-hidden">Carregando...</span>
-                      </Spinner>
-                      <p className="mt-2">Carregando dados de consumo...</p>
+                        </thead>
+                        <tbody>
+                          {imobiliarias.map((imobiliaria) => (
+                            <tr
+                              key={imobiliaria.id}
+                              onClick={() => handleShowViewModal(imobiliaria)}
+                              className="imob-table__row"
+                            >
+                              <td>
+                                <strong className="dash-accent">{imobiliaria.nome}</strong>
+                              </td>
+                              <td className="imob-table__muted">{imobiliaria.endereco}</td>
+                              <td>{imobiliaria.contato}</td>
+                              <td className="text-nowrap">{imobiliaria.telefone}</td>
+                              <td>
+                                <CreditosBadge imobiliariaId={imobiliaria.id} />
+                              </td>
+                              <td className="text-nowrap" onClick={(e) => e.stopPropagation()}>
+                                <div className="dash-table__actions">
+                                  <button
+                                    type="button"
+                                    className="dash-icon-action"
+                                    title="Ver detalhes"
+                                    onClick={() => handleShowViewModal(imobiliaria)}
+                                  >
+                                    <FontAwesomeIcon icon={faEye} />
+                                  </button>
+                                  {usuarioLogado?.tipo === 'admin' && (
+                                    <button
+                                      type="button"
+                                      className="dash-icon-action"
+                                      title="Editar"
+                                      onClick={() => handleShowEditModal(imobiliaria)}
+                                    >
+                                      <FontAwesomeIcon icon={faEdit} />
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </Table>
                     </div>
-                  ) : (
-                    <Table responsive hover>
+
+                    <div className="imob-cards imob-mobile-only">
+                      {imobiliarias.map((imobiliaria) => (
+                        <article
+                          key={imobiliaria.id}
+                          className="imob-card"
+                          onClick={() => handleShowViewModal(imobiliaria)}
+                        >
+                          <header className="imob-card__head">
+                            <div>
+                              <strong>{imobiliaria.nome}</strong>
+                              <span>
+                                <FontAwesomeIcon icon={faUser} /> {imobiliaria.contato || '—'}
+                              </span>
+                            </div>
+                            <CreditosBadge imobiliariaId={imobiliaria.id} />
+                          </header>
+                          <div className="imob-card__meta">
+                            <div>
+                              <FontAwesomeIcon icon={faMapMarkerAlt} />
+                              <span>{imobiliaria.endereco || 'Sem endereço'}</span>
+                            </div>
+                            <div>
+                              <FontAwesomeIcon icon={faPhone} />
+                              <span>{imobiliaria.telefone || '—'}</span>
+                            </div>
+                          </div>
+                          <footer className="imob-card__actions" onClick={(e) => e.stopPropagation()}>
+                            <button
+                              type="button"
+                              className="dash-btn dash-btn--ghost"
+                              onClick={() => handleShowViewModal(imobiliaria)}
+                            >
+                              <FontAwesomeIcon icon={faEye} />
+                              Detalhes
+                            </button>
+                            {usuarioLogado?.tipo === 'admin' && (
+                              <button
+                                type="button"
+                                className="dash-btn dash-btn--ghost"
+                                onClick={() => handleShowEditModal(imobiliaria)}
+                              >
+                                <FontAwesomeIcon icon={faEdit} />
+                                Editar
+                              </button>
+                            )}
+                          </footer>
+                        </article>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </Tab.Pane>
+
+              <Tab.Pane eventKey="consumos">
+                <div className="imob-filters">
+                  <Form.Group className="imob-field">
+                    <Form.Label>Ano</Form.Label>
+                    <Form.Select
+                      value={anoFilter}
+                      onChange={(e) => setAnoFilter(e.target.value)}
+                    >
+                      <option value="">Todos os anos</option>
+                      {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map((year) => (
+                        <option key={year} value={year}>{year}</option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                  <Form.Group className="imob-field">
+                    <Form.Label>Mês</Form.Label>
+                    <Form.Select
+                      value={mesFilter}
+                      onChange={(e) => setMesFilter(e.target.value)}
+                    >
+                      <option value="">Todos os meses</option>
+                      <option value="1">Janeiro</option>
+                      <option value="2">Fevereiro</option>
+                      <option value="3">Março</option>
+                      <option value="4">Abril</option>
+                      <option value="5">Maio</option>
+                      <option value="6">Junho</option>
+                      <option value="7">Julho</option>
+                      <option value="8">Agosto</option>
+                      <option value="9">Setembro</option>
+                      <option value="10">Outubro</option>
+                      <option value="11">Novembro</option>
+                      <option value="12">Dezembro</option>
+                    </Form.Select>
+                  </Form.Group>
+                </div>
+
+                {loadingConsumo ? (
+                  <div className="dash-loading">
+                    <Spinner animation="border" />
+                    <p>Carregando dados de consumo...</p>
+                  </div>
+                ) : (
+                  <div className="imob-table-wrap">
+                    <Table hover className="imob-table imob-table--consumo mb-0">
                       <thead>
                         <tr>
                           <th>Nome</th>
                           <th>Consumo</th>
                           <th>Crédito Atual</th>
                           <th>Qtd. Vistorias</th>
-                          <th>% Crédito Atual</th>
-                          <th>Área M²</th>
+                          <th>% Crédito</th>
+                          <th>Área m²</th>
                           <th>Crédito Adquirido</th>
                           <th>Valor Investido</th>
                           <th>Valor Líquido</th>
@@ -994,13 +1091,13 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
                         ))}
                       </tbody>
                       {dadosConsumo.length > 0 && (
-                        <tfoot className="table-light">
+                        <tfoot>
                           <tr>
                             <td><strong>TOTAL</strong></td>
                             <td><strong>{dadosConsumo.reduce((sum, item) => sum + item.consumo, 0).toFixed(2)}</strong></td>
                             <td><strong>{dadosConsumo.reduce((sum, item) => sum + item.creditoAtual, 0).toFixed(2)}</strong></td>
                             <td><strong>{dadosConsumo.reduce((sum, item) => sum + item.quantidadeVistorias, 0)}</strong></td>
-                            <td><strong>-</strong></td>
+                            <td><strong>—</strong></td>
                             <td><strong>{dadosConsumo.reduce((sum, item) => sum + item.areaM2, 0).toFixed(2)}</strong></td>
                             <td><strong>{dadosConsumo.reduce((sum, item) => sum + item.creditoAdquirido, 0).toFixed(2)}</strong></td>
                             <td><strong>{formatCurrency(dadosConsumo.reduce((sum, item) => sum + item.valorInvestido, 0))}</strong></td>
@@ -1011,26 +1108,44 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
                         </tfoot>
                       )}
                     </Table>
-                  )}
-                </Tab.Pane>
-              </Tab.Content>
-            </Tab.Container>
-          </Card.Body>
-        </Card>
+                  </div>
+                )}
+              </Tab.Pane>
+            </Tab.Content>
+          </Tab.Container>
+        </section>
+      </div>
 
       {/* Modal para cadastro de nova imobiliária */}
-      <Modal show={showModal} onHide={handleCloseModal}>
-        <Modal.Header closeButton>
-          <Modal.Title>Nova Imobiliária</Modal.Title>
+      <Modal
+        show={showModal}
+        onHide={handleCloseModal}
+        className="vist-modal"
+        dialogClassName="vist-modal-dialog"
+        contentClassName="vist-modal-content"
+        centered
+        scrollable
+      >
+        <Modal.Header closeButton className="vist-modal__header">
+          <div className="vist-modal__title-wrap">
+            <div className="vist-modal__mark" aria-hidden="true">
+              <FontAwesomeIcon icon={faPlus} />
+            </div>
+            <div>
+              <p className="vist-modal__kicker">Parceiros</p>
+              <Modal.Title as="h2">Nova Imobiliária</Modal.Title>
+              <p className="vist-modal__lead">Cadastre o parceiro e o acesso ao sistema.</p>
+            </div>
+          </div>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="vist-modal__body">
           {successMessage && (
-            <Alert variant="success">{successMessage}</Alert>
+            <Alert variant="success" className="vist-alert vist-alert--ok">{successMessage}</Alert>
           )}
           {formErrors.geral && (
-            <Alert variant="danger">{formErrors.geral}</Alert>
+            <Alert variant="danger" className="vist-alert vist-alert--error">{formErrors.geral}</Alert>
           )}
-          <Form>
+          <Form className="vist-form">
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -1152,42 +1267,60 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
 
           </Form>
         </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleCloseModal} disabled={saving}>
+        <Modal.Footer className="vist-modal__footer">
+          <button type="button" className="dash-btn dash-btn--ghost" onClick={handleCloseModal} disabled={saving}>
             Cancelar
-          </Button>
-          <Button variant="primary" onClick={handleSaveImobiliaria} disabled={saving}>
+          </button>
+          <button type="button" className="dash-btn dash-btn--primary" onClick={handleSaveImobiliaria} disabled={saving}>
             {saving ? (
               <>
-                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
                 Criando...
               </>
             ) : (
-              'Criar Imobiliária'
+              <>
+                <FontAwesomeIcon icon={faPlus} />
+                Criar Imobiliária
+              </>
             )}
-          </Button>
+          </button>
         </Modal.Footer>
       </Modal>
 
       {/* Modal para visualização de imobiliária */}
-      <Modal show={showViewModal} onHide={handleCloseViewModal} size="xl">
-        <Modal.Header closeButton className="bg-primary text-white">
-          <Modal.Title className="d-flex align-items-center">
-            <FontAwesomeIcon icon={faUser} className="me-2" />
-            Detalhes da Imobiliária
-          </Modal.Title>
+      <Modal
+        show={showViewModal}
+        onHide={handleCloseViewModal}
+        size="xl"
+        className="vist-modal"
+        dialogClassName="vist-modal-dialog"
+        contentClassName="vist-modal-content"
+        centered
+        scrollable
+      >
+        <Modal.Header closeButton className="vist-modal__header">
+          <div className="vist-modal__title-wrap">
+            <div className="vist-modal__mark" aria-hidden="true">
+              <FontAwesomeIcon icon={faBuilding} />
+            </div>
+            <div>
+              <p className="vist-modal__kicker">Parceiro</p>
+              <Modal.Title as="h2">Detalhes da Imobiliária</Modal.Title>
+              <p className="vist-modal__lead">Créditos, histórico e dados cadastrais.</p>
+            </div>
+          </div>
         </Modal.Header>
-        <Modal.Body className="p-4">
+        <Modal.Body className="vist-modal__body">
           {currentImobiliaria && (
             <>
               {/* Header com informações básicas */}
               <Row className="mb-4">
                 <Col>
-                  <Card className="border-0 shadow-sm">
+                  <Card className="imob-detail-card border-0">
                     <Card.Body className="py-3">
                       <Row className="align-items-center">
                         <Col md={8}>
-                          <h4 className="mb-1 text-primary">{currentImobiliaria.nome}</h4>
+                          <h4 className="mb-1 dash-accent">{currentImobiliaria.nome}</h4>
                           <div className="text-muted">
                             <p className="mb-1">
                               <strong>Endereço:</strong> {currentImobiliaria.endereco}
@@ -1383,23 +1516,43 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
       </Modal>
 
       {/* Modal para venda de créditos */}
-      <Modal show={showCreditModal} onHide={handleCloseCreditModal} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>{editingVenda ? 'Editar Venda de Créditos' : 'Vender Créditos'}</Modal.Title>
+      <Modal
+        show={showCreditModal}
+        onHide={handleCloseCreditModal}
+        size="lg"
+        className="vist-modal"
+        dialogClassName="vist-modal-dialog"
+        contentClassName="vist-modal-content"
+        centered
+        scrollable
+      >
+        <Modal.Header closeButton className="vist-modal__header">
+          <div className="vist-modal__title-wrap">
+            <div className="vist-modal__mark" aria-hidden="true">
+              <FontAwesomeIcon icon={faCreditCard} />
+            </div>
+            <div>
+              <p className="vist-modal__kicker">Créditos</p>
+              <Modal.Title as="h2">
+                {editingVenda ? 'Editar Venda de Créditos' : 'Vender Créditos'}
+              </Modal.Title>
+              <p className="vist-modal__lead">Registre a venda e os pagamentos do pacote.</p>
+            </div>
+          </div>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="vist-modal__body">
           {creditSuccessMessage && (
-            <Alert variant="success">{creditSuccessMessage}</Alert>
+            <Alert variant="success" className="vist-alert vist-alert--ok">{creditSuccessMessage}</Alert>
           )}
           {creditErrors.geral && (
-            <Alert variant="danger">{creditErrors.geral}</Alert>
+            <Alert variant="danger" className="vist-alert vist-alert--error">{creditErrors.geral}</Alert>
           )}
           {creditErrors.pagamentos && (
-            <Alert variant="danger">{creditErrors.pagamentos}</Alert>
+            <Alert variant="danger" className="vist-alert vist-alert--error">{creditErrors.pagamentos}</Alert>
           )}
           {currentImobiliaria && (
             <>
-              <Alert variant="info">
+              <Alert variant="info" className="imob-credit-info">
                 <strong>Imobiliária:</strong> {currentImobiliaria.nome}<br />
                 <strong>Usuário:</strong> {currentImobiliaria.usuarios?.username || 'N/A'}<br />
                 <strong>Créditos Disponíveis:</strong> 
@@ -1566,42 +1719,61 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
             </>
           )}
         </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleCloseCreditModal}>
+        <Modal.Footer className="vist-modal__footer">
+          <button type="button" className="dash-btn dash-btn--ghost" onClick={handleCloseCreditModal}>
             Cancelar
-          </Button>
-          <Button 
-            variant="success" 
+          </button>
+          <button
+            type="button"
+            className="dash-btn dash-btn--primary"
             onClick={handleSellCredits}
             disabled={saving || !creditData.quantidade || !creditData.valorUnitario || calcularValorTotal() <= 0}
           >
             {saving ? (
               <>
-                <Spinner animation="border" size="sm" className="me-2" />
+                <Spinner animation="border" size="sm" />
                 Registrando...
               </>
             ) : (
               <>
-                <FontAwesomeIcon icon={faCreditCard} /> {editingVenda ? 'Atualizar Venda' : 'Registrar Venda'}
+                <FontAwesomeIcon icon={faCreditCard} />
+                {editingVenda ? 'Atualizar Venda' : 'Registrar Venda'}
               </>
             )}
-          </Button>
+          </button>
         </Modal.Footer>
       </Modal>
 
       {/* Modal para edição de imobiliária */}
-      <Modal show={showEditModal} onHide={handleCloseEditModal}>
-        <Modal.Header closeButton>
-          <Modal.Title>Editar Imobiliária</Modal.Title>
+      <Modal
+        show={showEditModal}
+        onHide={handleCloseEditModal}
+        className="vist-modal"
+        dialogClassName="vist-modal-dialog"
+        contentClassName="vist-modal-content"
+        centered
+        scrollable
+      >
+        <Modal.Header closeButton className="vist-modal__header">
+          <div className="vist-modal__title-wrap">
+            <div className="vist-modal__mark" aria-hidden="true">
+              <FontAwesomeIcon icon={faEdit} />
+            </div>
+            <div>
+              <p className="vist-modal__kicker">Parceiros</p>
+              <Modal.Title as="h2">Editar Imobiliária</Modal.Title>
+              <p className="vist-modal__lead">Atualize cadastro e acesso do parceiro.</p>
+            </div>
+          </div>
         </Modal.Header>
-        <Modal.Body>
+        <Modal.Body className="vist-modal__body">
           {successMessage && (
-            <Alert variant="success">{successMessage}</Alert>
+            <Alert variant="success" className="vist-alert vist-alert--ok">{successMessage}</Alert>
           )}
           {formErrors.geral && (
-            <Alert variant="danger">{formErrors.geral}</Alert>
+            <Alert variant="danger" className="vist-alert vist-alert--error">{formErrors.geral}</Alert>
           )}
-          <Form>
+          <Form className="vist-form">
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -1723,24 +1895,25 @@ const Imobiliarias = ({ deslogar, usuarioLogado }) => {
 
           </Form>
         </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={handleCloseEditModal} disabled={saving}>
+        <Modal.Footer className="vist-modal__footer">
+          <button type="button" className="dash-btn dash-btn--ghost" onClick={handleCloseEditModal} disabled={saving}>
             Cancelar
-          </Button>
-          <Button variant="primary" onClick={handleUpdateImobiliaria} disabled={saving}>
+          </button>
+          <button type="button" className="dash-btn dash-btn--primary" onClick={handleUpdateImobiliaria} disabled={saving}>
             {saving ? (
               <>
-                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
+                <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
                 Atualizando...
               </>
             ) : (
-              'Atualizar Imobiliária'
+              <>
+                <FontAwesomeIcon icon={faEdit} />
+                Atualizar Imobiliária
+              </>
             )}
-          </Button>
+          </button>
         </Modal.Footer>
       </Modal>
-
-    </Container>
     </DashboardLayout>
   );
 };
